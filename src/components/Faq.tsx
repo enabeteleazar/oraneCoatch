@@ -33,7 +33,7 @@ const construireQuestions = (t: TarifsAffichage): { question: string; reponse: R
     reponse: (
       <p>
         En ligne, depuis la page <Link href="/rendez-vous" className={lien}>Prendre rendez-vous</Link> : vous choisissez un
-        créneau, vous laissez vos coordonnées et vous recevez un e-mail de confirmation. Vous pouvez aussi appeler le{" "}
+        créneau, vous laissez vos coordonnées et la confirmation s'affiche aussitôt à l'écran. Vous pouvez aussi appeler le{" "}
         <a href={telephoneHref} className={lien}>{telephone}</a>.
       </p>
     ),
@@ -67,10 +67,10 @@ const construireQuestions = (t: TarifsAffichage): { question: string; reponse: R
     ),
   },
   {
-    question: "Est-ce une thérapie ? Cela remplace-t-il un suivi médical ou psychologique ?",
+    question: "Cela remplace-t-il un suivi médical ou psychologique ?",
     reponse: (
       <p>
-        Non. ORANE propose un accompagnement par l'écoute : ce n'est pas un acte médical et cela ne remplace ni un
+        Non. Je propose un accompagnement en Gestalt-thérapie : ce n'est pas un acte médical et cela ne remplace ni un
         diagnostic, ni un traitement, ni le suivi d'un médecin ou d'un psychologue. Si votre situation dépasse ce cadre,
         je vous le dis et je vous oriente vers un professionnel de santé adapté.
       </p>

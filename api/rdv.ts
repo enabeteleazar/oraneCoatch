@@ -3,10 +3,11 @@ import "./_lib/config.js";
 import { json, lireJson } from "./_lib/http.js";
 import { cleIp, origineValide } from "./_lib/auth.js";
 import { agendaConfigure, chevauche, creerEvenement, occupations } from "./_lib/google.js";
-import { adresseNotification, envoyerEmail } from "./_lib/email.js";
+import { adresseNotification, emailConfigure, envoyerEmail } from "./_lib/email.js";
 import { emailConfirmation, emailNotification } from "./_lib/emails-rdv.js";
 import { alerter } from "./_lib/notifier.js";
-import { incrementer, lireCompteur, modeStockage } from "./_lib/store.js";
+import { incrementer, lireCompteur, lireTarifs, modeStockage } from "./_lib/store.js";
+import { TARIFS_PAR_DEFAUT } from "../shared/tarifs.js";
 import { libererVerrou, lireCreneau, lireCreneauxEntre, prendreVerrou } from "./_lib/rdv-store.js";
 
 const MAX_DEMANDES_PAR_HEURE = 8;
@@ -16,7 +17,8 @@ const APPELER = `appelez le ${TELEPHONE_CONTACT}`;
 
 /** Public : créneaux libres. Un créneau est occupé dès qu'un événement Google Agenda chevauche son horaire. */
 export async function GET() {
-  const base = { delaiMinHeures: DELAI_MIN_RESERVATION_HEURES };
+  // `confirmationEmail` : la page ne promet un e-mail que si le serveur peut réellement en envoyer.
+  const base = { delaiMinHeures: DELAI_MIN_RESERVATION_HEURES, confirmationEmail: emailConfigure() };
   if (modeStockage() === "aucune" || !agendaConfigure()) return json({ creneaux: [], reservationDisponible: false, ...base });
 
   try {
@@ -102,12 +104,19 @@ export async function POST(request: Request) {
     }
     // Le verrou n'est pas libéré : il expire seul (60 s), le temps que l'événement soit visible partout.
 
-    // E-mails optionnels (Resend). Sans Resend, le site prévient ORANE via Formspree depuis le navigateur.
+    // E-mails optionnels (Resend). Si ORANE n'a pas pu être prévenue par e-mail ici (`notificationEnvoyee: false`),
+    // le site la prévient via Formspree depuis le navigateur.
+    const tarifs = await lireTarifs()
+      .then((t) => t?.tarifs ?? TARIFS_PAR_DEFAUT)
+      .catch((erreur) => {
+        console.error("Tarifs illisibles pour l'e-mail de confirmation", erreur);
+        return null;
+      });
     const notification = adresseNotification();
-    const [, emailEnvoye] = await Promise.all([
+    const [, emailEnvoye, notificationEnvoyee] = await Promise.all([
       // Alerte instantanée pour ORANE (WhatsApp / ntfy) : sans coordonnées du client, détails dans Google Agenda.
       alerter({ jour: formaterJourComplet(creneau.debut), heure: formaterHeure(creneau.debut), type: LIBELLE_TYPE[creneau.type], lien: `${new URL(request.url).origin}/admin` }),
-      envoyerEmail({ ...emailConfirmation(creneau, client), a: client.email, repondreA: notification }),
+      envoyerEmail({ ...emailConfirmation(creneau, client, tarifs), a: client.email, repondreA: notification }),
       notification ? envoyerEmail({ ...emailNotification(creneau, client), a: notification, repondreA: client.email }) : Promise.resolve(false),
     ]);
 
@@ -115,6 +124,7 @@ export async function POST(request: Request) {
       ok: true,
       rdv: { debut: creneau.debut, fin: creneau.fin, type: creneau.type, jour: formaterJourComplet(creneau.debut), heure: formaterHeure(creneau.debut) },
       emailEnvoye,
+      notificationEnvoyee,
     });
   } catch (erreur) {
     console.error("Réservation impossible", erreur);
