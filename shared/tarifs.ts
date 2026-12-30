@@ -73,7 +73,7 @@ export function validerTarifs(entree: unknown): Validation {
   const erreur = champs.find((c): c is string => typeof c === "string");
   if (erreur) return { ok: false, erreur };
 
-  const [dd, dp, sd, sp, p5p, p10p, ds] = champs as number[];
+  const [dd, dp, sd, sp, p5p, p10p, ds] = champs as [number, number, number, number, number, number, number];
   return {
     ok: true,
     tarifs: {

@@ -60,7 +60,7 @@ export function TurnstileWidget({
   const onTokenRef = useRef(onToken);
   const [loadError, setLoadError] = useState(false);
 
-  onTokenRef.current = onToken;
+  useEffect(() => { onTokenRef.current = onToken; }, [onToken]);
 
   useEffect(() => {
     let cancelled = false;

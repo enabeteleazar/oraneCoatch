@@ -83,7 +83,7 @@ export function origineValide(request: Request): boolean {
 /** Clé de compteur basée sur une empreinte de l'IP (l'adresse n'est pas stockée en clair). */
 export function cleIp(request: Request, prefixe: string): string {
   const ip =
-    (request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+    (request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ||
     "inconnue";
   return `orane:${prefixe}:${createHash("sha256").update(ip).digest("hex").slice(0, 32)}`;
 }

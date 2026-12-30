@@ -59,7 +59,7 @@ export function apiDev(): Plugin {
           const requete = new Request(`http://${req.headers.host ?? "localhost"}${url.pathname}${url.search}`, {
             method: methode,
             headers: entetes,
-            body: corps ? new Uint8Array(corps) : undefined,
+            ...(corps ? { body: new Uint8Array(corps) } : {}),
           });
 
           const reponse = await gestionnaire(requete);

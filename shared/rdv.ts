@@ -61,7 +61,7 @@ function murale(ms: number): number {
   const p: Record<string, string> = {};
   const f = formateur("en-CA", { hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   for (const part of f.formatToParts(ms)) p[part.type] = part.value;
-  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return Date.UTC(+(p.year ?? 0), +(p.month ?? 1) - 1, +(p.day ?? 1), +(p.hour ?? 0), +(p.minute ?? 0), +(p.second ?? 0));
 }
 
 /** « 2026-11-03 » + « 14:30 » (heure locale du fuseau des rendez-vous) → millisecondes UTC, ou null si invalide / inexistante. */
@@ -69,7 +69,7 @@ export function localVersUtc(date: string, heure: string): number | null {
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const h = /^(\d{2}):(\d{2})$/.exec(heure);
   if (!d || !h) return null;
-  const [annee, mois, jour, hh, mm] = [+d[1], +d[2], +d[3], +h[1], +h[2]];
+  const [annee, mois, jour, hh, mm] = [+(d[1] ?? 0), +(d[2] ?? 0), +(d[3] ?? 0), +(h[1] ?? 0), +(h[2] ?? 0)];
   if (mois < 1 || mois > 12 || jour < 1 || jour > 31 || hh > 23 || mm > 59) return null;
 
   const naif = Date.UTC(annee, mois - 1, jour, hh, mm);
@@ -81,7 +81,7 @@ export function localVersUtc(date: string, heure: string): number | null {
 
 /** Ajoute des jours à une date « AAAA-MM-JJ » (calendrier, indépendant des fuseaux). */
 export function ajouterJours(date: string, jours: number): string {
-  const [a, m, j] = date.split("-").map(Number);
+  const [a = 0, m = 1, j = 1] = date.split("-").map(Number);
   return new Date(Date.UTC(a, m - 1, j + jours)).toISOString().slice(0, 10);
 }
 
@@ -174,7 +174,7 @@ export type DemandeReservation = {
 
 export type ValidationReservation = { ok: true; demande: DemandeReservation } | { ok: false; erreur: string };
 
-const sansControle = (s: string) => !/[\u0000-\u001f\u007f]/.test(s);
+const sansControle = (s: string) => ![...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
 
 export function validerReservation(entree: unknown): ValidationReservation {
   if (typeof entree !== "object" || entree === null) return { ok: false, erreur: "Demande invalide." };

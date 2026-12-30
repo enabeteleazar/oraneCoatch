@@ -35,12 +35,12 @@ function tarif(c: Creneau, t: Tarifs): string {
 /** E-mail envoyé à la personne qui réserve (avec invitation .ics). Le tarif est omis s'il n'a pas pu être lu. */
 export function emailConfirmation(c: Creneau, r: Client, t: Tarifs | null = null): Omit<EmailEntree, "a" | "repondreA"> {
   const type = LIBELLE_TYPE[c.type];
-  const detail = [
+  const detail: [string, string][] = [
     ["Rendez-vous", type],
     ["Date", formaterJourComplet(c.debut)],
     ["Heure", `${formaterHeure(c.debut)} (durée ${duree(c)})`],
-    ...(lieu() ? [["Lieu", lieu() as string]] : []),
-    ...(t ? [["Tarif", tarif(c, t)]] : []),
+    ...(lieu() ? [ ["Lieu", lieu() as string] as [string,string] ] : []),
+    ...(t ? [ ["Tarif", tarif(c, t)] as [string,string] ] : []),
   ];
   const texte = [
     `Bonjour ${r.nom},`,
@@ -72,7 +72,7 @@ export function emailConfirmation(c: Creneau, r: Client, t: Tarifs | null = null
         finIso: c.fin,
         titre: `${type} : ORANE`,
         description: `Rendez-vous avec ORANE. Pour modifier ou annuler : ${TELEPHONE_CONTACT}.`,
-        lieu: lieu(),
+        ...(lieu() ? { lieu: lieu() as string } : {}),
       }),
     },
   };
@@ -81,12 +81,12 @@ export function emailConfirmation(c: Creneau, r: Client, t: Tarifs | null = null
 /** E-mail envoyé à l'exploitant à chaque nouvelle réservation. */
 export function emailNotification(c: Creneau, r: Client): Omit<EmailEntree, "a" | "repondreA"> {
   const type = LIBELLE_TYPE[c.type];
-  const detail = [
+  const detail: [string, string][] = [
     ["Rendez-vous", `${type}, ${quand(c)} (${duree(c)})`],
     ["Nom", r.nom],
     ["Téléphone", r.telephone],
     ["E-mail", r.email],
-    ...(r.message ? [["Message", r.message]] : []),
+    ...(r.message ? [ ["Message", r.message] as [string,string] ] : []),
   ];
   return {
     sujet: `Nouveau rendez-vous : ${r.nom}, ${minuscule(formaterJourComplet(c.debut))} ${formaterHeure(c.debut)}`,

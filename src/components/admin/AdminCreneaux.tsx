@@ -148,7 +148,8 @@ export default function AdminCreneaux({ session, onSessionExpiree }: { session: 
     return [...groupes.entries()];
   }, [creneaux]);
 
-  const reserves = (creneaux ?? []).filter((c) => c.etat === "reserve" && Date.parse(c.fin) > Date.now()).length;
+  const [maintenant] = useState(() => Date.now());
+  const reserves = (creneaux ?? []).filter((c) => c.etat === "reserve" && Date.parse(c.fin) > maintenant).length;
 
   return (
     <div>
@@ -282,7 +283,7 @@ export default function AdminCreneaux({ session, onSessionExpiree }: { session: 
         <div className="mt-4 space-y-6">
           {jours.map(([cle, liste]) => (
             <div key={cle}>
-              <h4 className="text-sm font-medium tracking-[.04em] text-primary">{formaterJour(liste[0].debut)}</h4>
+              <h4 className="text-sm font-medium tracking-[.04em] text-primary">{formaterJour(liste[0]?.debut ?? cle)}</h4>
               <ul className="mt-2 divide-y divide-primary/15 rounded-2xl border border-primary/20">
                 {liste.map((c) => (
                   <li key={c.id} className="p-4">

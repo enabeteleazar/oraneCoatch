@@ -255,7 +255,7 @@ export default function RendezVous() {
                   ))}
                 </div>
               )}
-              {types.length === 1 && (
+              {types.length === 1 && types[0] && (
                 <p className="mt-4 text-sm text-foreground/70">
                   {libelleType(types[0])} · <Tarif pret={tarifs.pret}>{detailType(types[0])}</Tarif>
                 </p>
@@ -289,7 +289,7 @@ export default function RendezVous() {
               <div className="mt-7 space-y-7">
                 {jours.slice(0, joursVisibles).map(([cle, liste]) => (
                   <fieldset key={cle}>
-                    <legend className="text-sm font-medium tracking-[.03em] text-primary">{formaterJour(liste[0].debut)}</legend>
+                    <legend className="text-sm font-medium tracking-[.03em] text-primary">{formaterJour(liste[0]?.debut ?? cle)}</legend>
                     <div className="mt-3 flex flex-wrap gap-2.5">
                       {liste.map((c) => (
                         <label key={c.id} className="cursor-pointer">

@@ -6,9 +6,9 @@ import { construireAffichage } from "@/lib/tarifs";
 import { appeler, messageErreur } from "@/lib/api";
 import { boutonCss, champCss, type Session } from "./commun";
 
-type Champs = Record<string, string>;
+type CleChamp = "decouverte.dureeMinutes"|"decouverte.prix"|"seance.dureeMinutes"|"seance.prix"|"pack5.prix"|"pack10.prix"|"domicile.supplement"; type Champs = Record<CleChamp, string>;
 
-const GROUPES: { titre: string; champs: { cle: string; label: string; unite: string; aide?: string }[] }[] = [
+const GROUPES: { titre: string; champs: { cle: CleChamp; label: string; unite: string; aide?: string }[] }[] = [
   {
     titre: "Séance découverte",
     champs: [

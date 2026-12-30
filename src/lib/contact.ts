@@ -2,7 +2,7 @@
 
 const endpoint = (import.meta.env.VITE_FORMSPREE_ENDPOINT as string | undefined)?.trim();
 
-export const formspreeConfigure = () => Boolean(endpoint && (/^https:\/\//.test(endpoint) || /^http:\/\/localhost(:\d+)?\//.test(endpoint)));
+export const formspreeConfigure = () => Boolean(endpoint && (endpoint.startsWith("https://") || /^http:\/\/localhost(:\d+)?\//.test(endpoint)));
 
 export type ResultatEnvoi = { ok: true } | { ok: false; erreur: string };
 

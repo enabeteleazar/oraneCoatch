@@ -26,7 +26,7 @@ export async function ecrireTarifs(tarifs: Tarifs): Promise<Enregistrement> {
      RETURNING updated_at`,
     [JSON.stringify({ tarifs })],
   );
-  return { tarifs, updatedAt: enIso(lignes[0].updated_at) };
+  return { tarifs, updatedAt: enIso(lignes[0]?.updated_at) };
 }
 
 function safeJson(texte: string): unknown {

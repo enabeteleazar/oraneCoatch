@@ -56,9 +56,6 @@ export default function MentionLegale() {
     };
   }, []);
 
-  // Numérotation calculée : elle reste continue quand un article est masqué.
-  let numero = 0;
-  const titre = (texte: string) => `${++numero}. ${texte}`;
 
   return (
     <div className="site-shell min-h-[100dvh] bg-background text-foreground">
@@ -91,7 +88,7 @@ export default function MentionLegale() {
           <p className="mt-6 text-sm text-muted-foreground">Dernière mise à jour : {infos.miseAJour}</p>
 
           <div className="mt-12">
-            <Section title={titre("Éditeur du site")}>
+            <Section title="1. Éditeur du site">
               <p>Le site <a href={infos.siteHref} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{infos.site}</a> est édité par :</p>
               <ul className="space-y-1">
                 <li><strong className="font-medium text-foreground">Nom commercial :</strong> {infos.marque}</li>
@@ -110,12 +107,12 @@ export default function MentionLegale() {
             </Section>
 
             {infos.directeurPublication && (
-              <Section title={titre("Directrice de la publication")}>
+              <Section title="2. Directrice de la publication">
                 <p>{infos.directeurPublication}</p>
               </Section>
             )}
 
-            <Section title={titre("Hébergement")}>
+            <Section title="3. Hébergement">
               <p>Le site est hébergé par :</p>
               <ul className="space-y-1">
                 <Ligne libelle="Hébergeur" valeur={infos.hebergeurNom} />
@@ -124,14 +121,14 @@ export default function MentionLegale() {
               </ul>
             </Section>
 
-            <Section title={titre("Conception et réalisation")}>
+            <Section title="4. Conception et réalisation">
               <p>
                 Site conçu et réalisé par{" "}
                 <a href={infos.realisationHref} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{infos.realisationNom}</a>.
               </p>
             </Section>
 
-            <Section title={titre("Nature des services")}>
+            <Section title="5. Nature des services">
               <p>
                 ORANE propose un accompagnement par l'écoute et le coaching. Ces séances ne constituent pas un acte
                 médical, ne remplacent ni un diagnostic, ni un traitement, ni le suivi d'un médecin ou d'un
@@ -143,7 +140,7 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title={titre("Propriété intellectuelle")}>
+            <Section title="6. Propriété intellectuelle">
               <p>
                 L'ensemble des contenus de ce site (textes, images, logo, graphismes, structure) est protégé par le
                 droit de la propriété intellectuelle. Toute reproduction, représentation, modification ou
@@ -151,7 +148,7 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title={titre("Données personnelles")}>
+            <Section title="7. Données personnelles">
               <p>
                 Ce site ne dépose aucun cookie de mesure d'audience ou de publicité. Les données que vous
                 communiquez en réservant un rendez-vous en ligne, par téléphone ou par e-mail (nom, coordonnées,
@@ -169,14 +166,14 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title={titre("Liens externes")}>
+            <Section title="8. Liens externes">
               <p>
                 Ce site peut contenir des liens vers des sites tiers. L'éditeur n'exerce aucun contrôle sur leur
                 contenu et décline toute responsabilité quant aux informations qui y figurent.
               </p>
             </Section>
 
-            <Section title={titre("Responsabilité")}>
+            <Section title="9. Responsabilité">
               <p>
                 L'éditeur s'efforce de fournir des informations exactes et à jour, sans pouvoir garantir
                 l'absence d'erreur ou d'omission. Il ne saurait être tenu responsable d'une indisponibilité
@@ -184,7 +181,7 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title={titre("Médiation de la consommation")}>
+            <Section title="10. Médiation de la consommation">
               <p>
                 Conformément aux articles L.611-1 et suivants du Code de la consommation, tout consommateur a le
                 droit de recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable
@@ -193,7 +190,7 @@ export default function MentionLegale() {
               {infos.mediateur && <p>Médiateur : {infos.mediateur}</p>}
             </Section>
 
-            <Section title={titre("Droit applicable")}>
+            <Section title="11. Droit applicable">
               <p>
                 Les présentes mentions légales sont régies par le droit français. En cas de litige, et à défaut de
                 résolution amiable, les tribunaux français seront seuls compétents.

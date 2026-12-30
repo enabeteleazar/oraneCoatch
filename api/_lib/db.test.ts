@@ -89,6 +89,6 @@ describe("migration des anciens créneaux", () => {
     const nombreApresNouvelleRequete = await requete(
       "SELECT count(*)::int AS count FROM booking_slots",
     );
-    expect(nombreApresNouvelleRequete[0].count).toBe(2);
+    expect(nombreApresNouvelleRequete[0]?.count).toBe(2);
   });
 });

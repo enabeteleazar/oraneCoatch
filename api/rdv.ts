@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     const creneaux = await lireCreneauxEntre(debut, fin, true, true);
     if (creneaux.length === 0) return json({ creneaux: [], reservationDisponible: true, ...base });
 
-    const occupees = await occupations(creneaux[0].debut, creneaux[creneaux.length - 1].fin);
+    const premier = creneaux[0]; const dernier = creneaux[creneaux.length - 1]; if (!premier || !dernier) return json({ creneaux: [], reservationDisponible: true, ...base }); const occupees = await occupations(premier.debut, dernier.fin);
     const libres = creneaux.filter((c) => !occupees.some((o) => chevauche(o, c.debut, c.fin))).slice(0, 300);
     return json({ creneaux: libres, reservationDisponible: true, ...base });
   } catch (erreur) {
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         ].join("\n"),
         debutIso: creneau.debut,
         finIso: creneau.fin,
-        lieu: process.env.RDV_LIEU || undefined,
+        ...(process.env.RDV_LIEU ? { lieu: process.env.RDV_LIEU } : {}),
         creneauId: creneau.id,
         client,
       });
