@@ -11,7 +11,7 @@ import { whatsappUrl } from "@/lib/contact";
 import { Tarif, useTarifs } from "@/lib/tarifs";
 import { motion } from "framer-motion";
 import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Ear, HandHeart, Heart, Leaf, Menu, MessageCircle, Phone, Sprout, X } from "lucide-react";
-import heroImg from "@/assets/images/hero.png";
+import heroImg from "@/assets/images/hero.webp";
 
 const phone = "tel:+33686544766";
 const externalSite = "https://orane-coach-therapeutique.fr";

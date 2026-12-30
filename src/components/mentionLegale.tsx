@@ -3,28 +3,35 @@ import { Link } from "wouter";
 import { ArrowLeft, Leaf } from "lucide-react";
 
 /**
- * ⚠️ À COMPLÉTER avant mise en ligne.
- * Toutes les valeurs "[À compléter]" doivent être remplacées par les
- * informations réelles de l'exploitant du site (obligation légale LCEN).
+ * TODO avant mise en conformité (obligation légale LCEN) : renseigner les valeurs à `null`.
+ * Une valeur à `null` n'apparaît pas sur le site : ne jamais y mettre de texte provisoire,
+ * et n'y inscrire que des informations confirmées par Orane.
  */
 const infos = {
   marque: "ORANE – Coach thérapeutique",
-  statut: "[À compléter : ex. entrepreneur individuel / micro-entreprise / société]",
-  nom: "[À compléter : nom et prénom de l'exploitant]",
-  siret: "[À compléter : numéro SIRET]",
-  adresse: "[À compléter : adresse professionnelle]",
+  nom: "Orane JAMS",
+  statut: null as string | null, // TODO : forme juridique (ex. entrepreneur individuel, micro-entreprise)
+  siret: null as string | null, // TODO : numéro SIRET
+  adresse: null as string | null, // TODO : adresse professionnelle
   telephone: "06 86 54 47 66",
   telephoneHref: "tel:+33686544766",
-  email: "[À compléter : adresse e-mail de contact]",
-  directeurPublication: "[À compléter : nom du directeur de la publication]",
-  hebergeurNom: "[À compléter : nom de l'hébergeur]",
-  hebergeurAdresse: "[À compléter : adresse de l'hébergeur]",
-  hebergeurContact: "[À compléter : site ou téléphone de l'hébergeur]",
-  mediateur: "[À compléter : nom et coordonnées du médiateur de la consommation]",
+  email: null as string | null, // TODO : adresse e-mail de contact
+  directeurPublication: null as string | null, // TODO : nom du directeur de la publication
+  hebergeurNom: "Vercel Inc.",
+  hebergeurAdresse: "440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis",
+  hebergeurSite: "vercel.com",
+  hebergeurHref: "https://vercel.com",
+  mediateur: null as string | null, // TODO : nom et coordonnées du médiateur de la consommation
   site: "orane-coach-therapeutique.fr",
   siteHref: "https://orane-coach-therapeutique.fr",
-  miseAJour: "18 octobre 2026",
+  miseAJour: "30 décembre 2026",
 };
+
+/** Ligne « Libellé : valeur », absente tant que la valeur n'est pas connue. */
+function Ligne({ libelle, valeur }: { libelle: string; valeur: string | null }) {
+  if (!valeur) return null;
+  return <li><strong className="font-medium text-foreground">{libelle} :</strong> {valeur}</li>;
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -44,6 +51,10 @@ export default function MentionLegale() {
       document.title = previousTitle;
     };
   }, []);
+
+  // Numérotation calculée : elle reste continue quand un article est masqué.
+  let numero = 0;
+  const titre = (texte: string) => `${++numero}. ${texte}`;
 
   return (
     <div className="site-shell min-h-[100dvh] bg-background text-foreground">
@@ -76,36 +87,38 @@ export default function MentionLegale() {
           <p className="mt-6 text-sm text-muted-foreground">Dernière mise à jour : {infos.miseAJour}</p>
 
           <div className="mt-12">
-            <Section title="1. Éditeur du site">
+            <Section title={titre("Éditeur du site")}>
               <p>Le site <a href={infos.siteHref} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{infos.site}</a> est édité par :</p>
               <ul className="space-y-1">
                 <li><strong className="font-medium text-foreground">Nom commercial :</strong> {infos.marque}</li>
-                <li><strong className="font-medium text-foreground">Statut juridique :</strong> {infos.statut}</li>
-                <li><strong className="font-medium text-foreground">Exploitant :</strong> {infos.nom}</li>
-                <li><strong className="font-medium text-foreground">SIRET :</strong> {infos.siret}</li>
-                <li><strong className="font-medium text-foreground">Adresse :</strong> {infos.adresse}</li>
+                <Ligne libelle="Statut juridique" valeur={infos.statut} />
+                <Ligne libelle="Exploitant" valeur={infos.nom} />
+                <Ligne libelle="SIRET" valeur={infos.siret} />
+                <Ligne libelle="Adresse" valeur={infos.adresse} />
                 <li>
                   <strong className="font-medium text-foreground">Téléphone :</strong>{" "}
                   <a href={infos.telephoneHref} className="text-primary underline underline-offset-4">{infos.telephone}</a>
                 </li>
-                <li><strong className="font-medium text-foreground">E-mail :</strong> {infos.email}</li>
+                <Ligne libelle="E-mail" valeur={infos.email} />
               </ul>
             </Section>
 
-            <Section title="2. Directeur de la publication">
-              <p>{infos.directeurPublication}</p>
-            </Section>
+            {infos.directeurPublication && (
+              <Section title={titre("Directeur de la publication")}>
+                <p>{infos.directeurPublication}</p>
+              </Section>
+            )}
 
-            <Section title="3. Hébergement">
+            <Section title={titre("Hébergement")}>
               <p>Le site est hébergé par :</p>
               <ul className="space-y-1">
-                <li><strong className="font-medium text-foreground">Hébergeur :</strong> {infos.hebergeurNom}</li>
-                <li><strong className="font-medium text-foreground">Adresse :</strong> {infos.hebergeurAdresse}</li>
-                <li><strong className="font-medium text-foreground">Contact :</strong> {infos.hebergeurContact}</li>
+                <Ligne libelle="Hébergeur" valeur={infos.hebergeurNom} />
+                <Ligne libelle="Adresse" valeur={infos.hebergeurAdresse} />
+                <li><strong className="font-medium text-foreground">Site :</strong> <a href={infos.hebergeurHref} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{infos.hebergeurSite}</a></li>
               </ul>
             </Section>
 
-            <Section title="4. Nature des services">
+            <Section title={titre("Nature des services")}>
               <p>
                 ORANE propose un accompagnement par l'écoute et le coaching. Ces séances ne constituent pas un acte
                 médical, ne remplacent ni un diagnostic, ni un traitement, ni le suivi d'un médecin ou d'un
@@ -117,7 +130,7 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title="5. Propriété intellectuelle">
+            <Section title={titre("Propriété intellectuelle")}>
               <p>
                 L'ensemble des contenus de ce site (textes, images, logo, graphismes, structure) est protégé par le
                 droit de la propriété intellectuelle. Toute reproduction, représentation, modification ou
@@ -125,7 +138,7 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title="6. Données personnelles">
+            <Section title={titre("Données personnelles")}>
               <p>
                 Ce site ne dépose aucun cookie de mesure d'audience ou de publicité. Les données que vous
                 communiquez en réservant un rendez-vous en ligne, par téléphone ou par e-mail (nom, coordonnées,
@@ -135,22 +148,22 @@ export default function MentionLegale() {
               <p>
                 Conformément au Règlement général sur la protection des données (RGPD) et à la loi
                 « Informatique et Libertés », vous disposez d'un droit d'accès, de rectification, d'effacement,
-                d'opposition, de limitation et de portabilité de vos données. Pour l'exercer, contactez l'éditeur à
-                l'adresse indiquée à l'article 1. Pour plus de détails, consultez la{" "}
+                d'opposition, de limitation et de portabilité de vos données. Pour l'exercer, contactez l'éditeur aux
+                coordonnées indiquées à l'article 1. Pour plus de détails, consultez la{" "}
                 <Link href="/politique-de-confidentialite" className="text-primary underline underline-offset-4">politique de confidentialité</Link>.
                 Vous pouvez également introduire une réclamation auprès de la CNIL
                 (<a href="https://www.cnil.fr" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">cnil.fr</a>).
               </p>
             </Section>
 
-            <Section title="7. Liens externes">
+            <Section title={titre("Liens externes")}>
               <p>
                 Ce site peut contenir des liens vers des sites tiers. L'éditeur n'exerce aucun contrôle sur leur
                 contenu et décline toute responsabilité quant aux informations qui y figurent.
               </p>
             </Section>
 
-            <Section title="8. Responsabilité">
+            <Section title={titre("Responsabilité")}>
               <p>
                 L'éditeur s'efforce de fournir des informations exactes et à jour, sans pouvoir garantir
                 l'absence d'erreur ou d'omission. Il ne saurait être tenu responsable d'une indisponibilité
@@ -158,16 +171,16 @@ export default function MentionLegale() {
               </p>
             </Section>
 
-            <Section title="9. Médiation de la consommation">
+            <Section title={titre("Médiation de la consommation")}>
               <p>
                 Conformément aux articles L.611-1 et suivants du Code de la consommation, tout consommateur a le
                 droit de recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable
                 d'un litige.
               </p>
-              <p>Médiateur : {infos.mediateur}</p>
+              {infos.mediateur && <p>Médiateur : {infos.mediateur}</p>}
             </Section>
 
-            <Section title="10. Droit applicable">
+            <Section title={titre("Droit applicable")}>
               <p>
                 Les présentes mentions légales sont régies par le droit français. En cas de litige, et à défaut de
                 résolution amiable, les tribunaux français seront seuls compétents.

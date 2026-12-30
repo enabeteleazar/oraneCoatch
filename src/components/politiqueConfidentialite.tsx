@@ -3,8 +3,9 @@ import { Link } from "wouter";
 import { ArrowLeft, Leaf } from "lucide-react";
 
 /**
- * ⚠️ À COMPLÉTER / À VALIDER avant mise en ligne.
- * - Les valeurs "[À compléter]" sont des informations que seul l'exploitant connaît.
+ * TODO : renseigner les valeurs à `null` (informations que seule Orane peut confirmer).
+ * - Une valeur à `null` n'apparaît pas sur le site : ne jamais y mettre de texte provisoire.
+ * - TODO : vérifier la région d'hébergement choisie pour Google, Neon, Formspree et Resend.
  * - Les durées de conservation sont des valeurs usuelles proposées : à confirmer.
  * - Les polices sont auto-hébergées : aucun élément externe n'est chargé par le site.
  *   Si un service tiers est ajouté un jour (statistiques, carte, vidéo, etc.), mettre à jour
@@ -12,13 +13,17 @@ import { ArrowLeft, Leaf } from "lucide-react";
  */
 const infos = {
   responsable: "ORANE – Coach thérapeutique",
-  exploitant: "[À compléter : nom et prénom de l'exploitant]",
-  adresse: "[À compléter : adresse professionnelle]",
-  email: "[À compléter : adresse e-mail de contact]",
+  exploitant: "Orane JAMS",
+  adresse: null as string | null, // TODO : adresse professionnelle
+  email: null as string | null, // TODO : adresse e-mail de contact
   telephone: "06 86 54 47 66",
   telephoneHref: "tel:+33686544766",
-  hebergeur: "[À compléter : nom de l'hébergeur]",
-  miseAJour: "18 octobre 2026",
+  hebergeur: "Vercel Inc.",
+  // TODO : durées de conservation, ex. "1 an après le rendez-vous"
+  dureeReservation: null as string | null,
+  dureeMessages: null as string | null,
+  dureeSuivi: null as string | null, // après la dernière séance
+  miseAJour: "30 décembre 2026",
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -84,8 +89,8 @@ export default function PolitiqueConfidentialite() {
                 par {infos.exploitant}.
               </p>
               <ul className="space-y-1">
-                <li><strong className={strong}>Adresse :</strong> {infos.adresse}</li>
-                <li><strong className={strong}>E-mail :</strong> {infos.email}</li>
+                {infos.adresse && <li><strong className={strong}>Adresse :</strong> {infos.adresse}</li>}
+                {infos.email && <li><strong className={strong}>E-mail :</strong> {infos.email}</li>}
                 <li>
                   <strong className={strong}>Téléphone :</strong>{" "}
                   <a href={infos.telephoneHref} className={ext}>{infos.telephone}</a>
@@ -164,16 +169,16 @@ export default function PolitiqueConfidentialite() {
                 le type de séance (aucune coordonnée) peut être envoyé via WhatsApp (Meta) ou ntfy. Si vous cliquez sur
                 le bouton WhatsApp, votre échange est ensuite soumis aux conditions de WhatsApp. Certains de ces
                 prestataires peuvent traiter des données hors de l'Union européenne, dans le cadre des garanties
-                prévues par le RGPD. [À compléter : vérifier la région d'hébergement choisie pour chacun.]
+                prévues par le RGPD.
               </p>
             </Section>
 
             <Section title="5. Combien de temps sont-elles conservées ?">
               <ul className="list-disc space-y-2 pl-5">
                 <li><strong className={strong}>Demande de contact sans suite :</strong> 3 ans après le dernier échange.</li>
-                <li><strong className={strong}>Réservation en ligne :</strong> l'événement inscrit à l'agenda de l'exploitant est conservé [À compléter : durée].</li>
-                <li><strong className={strong}>Messages reçus par le formulaire de contact :</strong> [À compléter : durée de conservation dans la messagerie de l'exploitant et chez Formspree].</li>
-                <li><strong className={strong}>Données de suivi d'accompagnement :</strong> pendant la durée de l'accompagnement, puis [À compléter : durée] après la dernière séance.</li>
+                {infos.dureeReservation && <li><strong className={strong}>Réservation en ligne :</strong> l'événement inscrit à l'agenda de l'exploitant est conservé {infos.dureeReservation}.</li>}
+                {infos.dureeMessages && <li><strong className={strong}>Messages reçus par le formulaire de contact :</strong> {infos.dureeMessages}.</li>}
+                {infos.dureeSuivi && <li><strong className={strong}>Données de suivi d'accompagnement :</strong> pendant la durée de l'accompagnement, puis {infos.dureeSuivi} après la dernière séance.</li>}
                 <li><strong className={strong}>Pièces comptables (factures) :</strong> 10 ans, conformément à la loi.</li>
               </ul>
               <p>À l'issue de ces délais, les données sont supprimées ou anonymisées.</p>
@@ -182,8 +187,7 @@ export default function PolitiqueConfidentialite() {
             <Section title="6. Comment sont-elles protégées ?">
               <p>
                 L'exploitant met en œuvre des mesures raisonnables pour protéger vos données contre l'accès, la
-                perte ou la divulgation non autorisés [À vérifier et compléter : accès restreint, appareils
-                protégés par mot de passe, site servi en HTTPS, etc.]. Les échanges de séance sont tenus
+                perte ou la divulgation non autorisés. Les échanges de séance sont tenus
                 confidentiels.
               </p>
             </Section>
@@ -200,7 +204,7 @@ export default function PolitiqueConfidentialite() {
                 <li>définition de directives sur le sort de vos données après votre décès.</li>
               </ul>
               <p>
-                Pour exercer ces droits, écrivez à {infos.email} ou à l'adresse postale indiquée à l'article 1. Une
+                Pour exercer ces droits, utilisez les coordonnées indiquées à l'article 1. Une
                 réponse vous est apportée dans un délai d'un mois. Un justificatif d'identité peut être demandé en
                 cas de doute raisonnable.
               </p>

@@ -14,13 +14,13 @@ const JOURS_AFFICHES = 8;
 
 type Confirmation = { jour: string; heure: string; type: TypeCreneau; debut: string; fin: string; emailEnvoye: boolean; prevenu: boolean; email: string };
 
-type ReponseCreneaux = { creneaux: Creneau[]; reservationDisponible: boolean };
+type ReponseCreneaux = { creneaux: Creneau[]; reservationDisponible: boolean; confirmationEmail?: boolean };
 
 async function chargerCreneaux(): Promise<ReponseCreneaux> {
   const r = await appeler("rdv");
   if (r.status === 404) return { creneaux: [], reservationDisponible: false }; // pas d'API (hébergement statique)
   if (!r.ok) throw new Error(messageErreur(r, "Créneaux indisponibles"));
-  return { creneaux: (r.data?.creneaux as Creneau[]) ?? [], reservationDisponible: r.data?.reservationDisponible !== false };
+  return { creneaux: (r.data?.creneaux as Creneau[]) ?? [], reservationDisponible: r.data?.reservationDisponible !== false, confirmationEmail: r.data?.confirmationEmail === true };
 }
 
 const champ =
@@ -121,9 +121,9 @@ export default function RendezVous() {
       const rdv = r.data.rdv as { jour: string; heure: string; type: TypeCreneau; debut: string; fin: string };
       const emailEnvoye = r.data.emailEnvoye === true;
 
-      // Sans service d'e-mail côté serveur, ORANE est prévenu(e) par Formspree (depuis le navigateur).
-      let prevenu = false;
-      if (!emailEnvoye && formspreeConfigure()) {
+      // Si le serveur n'a pas pu prévenir ORANE par e-mail, elle l'est par Formspree (depuis le navigateur).
+      let prevenu = r.data.notificationEnvoyee === true;
+      if (!prevenu && formspreeConfigure()) {
         const envoi = await envoyerFormspree({
           _subject: `Nouveau rendez-vous : ${nom.trim()}, ${rdv.jour} à ${rdv.heure}`,
           name: nom.trim(),
@@ -221,7 +221,8 @@ export default function RendezVous() {
             Prendre <span className="italic text-primary">rendez-vous.</span>
           </h1>
           <p className="mt-6 max-w-[560px] text-base leading-[1.9] text-foreground/72">
-            Choisissez un créneau, puis laissez vos coordonnées. Vous recevrez un e-mail de confirmation. Vous préférez en parler d'abord ?
+            Choisissez un créneau, puis laissez vos coordonnées. La confirmation s'affiche aussitôt à l'écran
+            {data?.confirmationEmail ? " et vous est envoyée par e-mail" : ", et vous pouvez l'ajouter à votre agenda"}. Vous préférez en parler d'abord ?
             Appelez le{" "}
             <a href={telHref} className="text-primary underline underline-offset-4">{TELEPHONE_CONTACT}</a>.
           </p>
@@ -335,7 +336,7 @@ export default function RendezVous() {
                       <p className="text-xs text-foreground/65">{libelleType(creneauChoisi.type)}</p>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">Choisissez d'abord un créneau à gauche.</span>
+                    <span className="text-muted-foreground">Choisissez d'abord un créneau (étape 1).</span>
                   )}
                 </div>
 

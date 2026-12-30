@@ -1,7 +1,7 @@
 import { LIBELLE_TYPE, TELEPHONE_CONTACT, formaterHeure, formaterJourComplet, type Creneau } from "../../shared/rdv.js";
 import { creerIcs } from "../../shared/ics.js";
 import "./config.js";
-import { formaterDuree } from "../../shared/tarifs.js";
+import { formaterDuree, formaterPrix, type Tarifs } from "../../shared/tarifs.js";
 import type { EmailEntree } from "./email.js";
 import type { Client } from "./google.js";
 
@@ -26,14 +26,21 @@ ${corpsHtml}</div>
 const ligne = (libelle: string, valeur: string) =>
   `<tr><td style="padding:6px 16px 6px 0;color:#6b7060;vertical-align:top">${libelle}</td><td style="padding:6px 0"><strong>${echapper(valeur)}</strong></td></tr>`;
 
-/** E-mail envoyé à la personne qui réserve (avec invitation .ics). */
-export function emailConfirmation(c: Creneau, r: Client): Omit<EmailEntree, "a" | "repondreA"> {
+function tarif(c: Creneau, t: Tarifs): string {
+  if (c.type === "decouverte") return t.decouverte.prix === 0 ? "Offerte" : formaterPrix(t.decouverte.prix);
+  const supplement = t.domicile.supplement > 0 ? ` (+ ${formaterPrix(t.domicile.supplement)} à domicile)` : "";
+  return `${formaterPrix(t.seance.prix)}${supplement}`;
+}
+
+/** E-mail envoyé à la personne qui réserve (avec invitation .ics). Le tarif est omis s'il n'a pas pu être lu. */
+export function emailConfirmation(c: Creneau, r: Client, t: Tarifs | null = null): Omit<EmailEntree, "a" | "repondreA"> {
   const type = LIBELLE_TYPE[c.type];
   const detail = [
     ["Rendez-vous", type],
     ["Date", formaterJourComplet(c.debut)],
     ["Heure", `${formaterHeure(c.debut)} (durée ${duree(c)})`],
     ...(lieu() ? [["Lieu", lieu() as string]] : []),
+    ...(t ? [["Tarif", tarif(c, t)]] : []),
   ];
   const texte = [
     `Bonjour ${r.nom},`,
@@ -49,7 +56,7 @@ export function emailConfirmation(c: Creneau, r: Client): Omit<EmailEntree, "a" 
   ].join("\n");
   const html = habillage(
     "Votre rendez-vous est confirmé",
-    `<p style="margin:0 0 16px;line-height:1.6">Bonjour ${echapper(r.nom)},<br>nous vous attendons&nbsp;:</p>
+    `<p style="margin:0 0 16px;line-height:1.6">Bonjour ${echapper(r.nom)},<br>voici les détails de votre rendez-vous&nbsp;:</p>
 <table style="border-collapse:collapse;font-size:15px">${detail.map(([a, b]) => ligne(a, b)).join("")}</table>
 <p style="margin:20px 0 0;line-height:1.6;font-size:14px">Pour modifier ou annuler, appelez le <strong>${TELEPHONE_CONTACT}</strong>.<br>Une invitation calendrier est jointe à ce message.</p>`,
   );

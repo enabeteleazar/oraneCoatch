@@ -33,7 +33,7 @@ const construireQuestions = (t: TarifsAffichage): { question: string; reponse: R
     reponse: (
       <p>
         En ligne, depuis la page <Link href="/rendez-vous" className={lien}>Prendre rendez-vous</Link> : vous choisissez un
-        créneau, vous laissez vos coordonnées et vous recevez un e-mail de confirmation. Vous pouvez aussi appeler le{" "}
+        créneau, vous laissez vos coordonnées et la confirmation s'affiche aussitôt à l'écran. Vous pouvez aussi appeler le{" "}
         <a href={telephoneHref} className={lien}>{telephone}</a>.
       </p>
     ),
