@@ -11,8 +11,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-export default defineConfig({
-  base: process.env.BASE_PATH ?? "/",
+export default defineConfig(({ command, isPreview }) => ({
+  // En développement, le site est servi sous /oranecoatch/ (accès Tailscale).
+  // Le site construit (production et aperçu) reste à la racine du domaine.
+  base: process.env.BASE_PATH ?? (command === "serve" && !isPreview ? "/oranecoatch/" : "/"),
   plugins: [react(), tailwindcss(), apiDev()],
   resolve: {
     alias: {
@@ -40,4 +42,4 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
   },
-});
+}));

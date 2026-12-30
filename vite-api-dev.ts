@@ -21,6 +21,9 @@ export function apiDev(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? "/", "http://localhost");
+        // Sous une adresse de base (ex. /oranecoatch/), les appels arrivent en /oranecoatch/api/...
+        const base = server.config.base;
+        if (base !== "/" && url.pathname.startsWith(`${base}api/`)) url.pathname = url.pathname.slice(base.length - 1);
         if (!url.pathname.startsWith("/api/")) return next();
 
         const relatif = url.pathname.replace(/^\/api\//, "").replace(/\/+$/, "");
@@ -53,7 +56,7 @@ export function apiDev(): Plugin {
             if (Array.isArray(valeur)) valeur.forEach((v) => entetes.append(cle, v));
             else if (valeur !== undefined) entetes.set(cle, valeur);
           }
-          const requete = new Request(`http://${req.headers.host ?? "localhost"}${req.url}`, {
+          const requete = new Request(`http://${req.headers.host ?? "localhost"}${url.pathname}${url.search}`, {
             method: methode,
             headers: entetes,
             body: corps ? new Uint8Array(corps) : undefined,
