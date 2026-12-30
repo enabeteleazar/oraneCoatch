@@ -91,4 +91,26 @@ describe("migration des anciens créneaux", () => {
     );
     expect(nombreApresNouvelleRequete[0]?.count).toBe(2);
   });
+
+  it("ne recopie pas les créneaux déjà transférés puis supprimés", async () => {
+    const base = new PGlite(dossier);
+    await base.waitReady;
+    await base.exec(`
+      ALTER TABLE booking_slots RENAME TO booking_slots_legacy;
+      CREATE TABLE booking_slots_legacy_migrations (
+        legacy_id integer PRIMARY KEY, status text NOT NULL, migrated_at timestamptz NOT NULL DEFAULT now()
+      );
+      INSERT INTO booking_slots_legacy_migrations (legacy_id, status) VALUES (1, 'migrated');
+    `);
+    await base.close();
+
+    const { requete } = await import("./db");
+    const creneaux = await requete("SELECT starts_at FROM booking_slots");
+    const archive = await requete(
+      "SELECT jsonb_array_length(value->'rows')::int AS count FROM site_settings WHERE key = 'legacy_booking_slots_archive'",
+    );
+
+    expect(creneaux).toEqual([{ starts_at: new Date("2099-06-15T10:00:00.000Z") }]);
+    expect(archive).toEqual([{ count: 2 }]);
+  });
 });

@@ -102,10 +102,21 @@ function migrerAnciensCreneaux(exec: Executeur): Promise<Ligne[]> {
                )
         ON CONFLICT (key) DO NOTHING;
 
+        -- Les créneaux déjà transférés par la version précédente ne sont pas recopiés :
+        -- ils ont pu être supprimés depuis l'admin entre-temps.
+        CREATE TABLE IF NOT EXISTS public.booking_slots_legacy_migrations (
+          legacy_id   integer PRIMARY KEY,
+          status      text NOT NULL,
+          migrated_at timestamptz NOT NULL DEFAULT now()
+        );
+
         FOR ancien IN
-          SELECT slot_date, start_time, end_time, enabled
-          FROM public.booking_slots_legacy
-          ORDER BY slot_date, start_time
+          SELECT l.slot_date, l.start_time, l.end_time, l.enabled
+          FROM public.booking_slots_legacy l
+          WHERE NOT EXISTS (
+            SELECT 1 FROM public.booking_slots_legacy_migrations m WHERE m.legacy_id = l.id
+          )
+          ORDER BY l.slot_date, l.start_time
         LOOP
           IF ancien.end_time > ancien.start_time THEN
             debut := (ancien.slot_date + ancien.start_time) AT TIME ZONE fuseau;
