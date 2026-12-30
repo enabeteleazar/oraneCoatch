@@ -56,7 +56,7 @@ export default function AdminBookingSlots({
   const requestPassword = adminPassword ?? password;
 
   async function adminFetch(path: string, init: RequestInit = {}) {
-    const response = await fetch(path, {
+    const response = await fetch(path.startsWith("/api/") ? `${import.meta.env.BASE_URL}${path.slice(1)}` : path, {
       ...init,
       headers: {
         "Content-Type": "application/json",

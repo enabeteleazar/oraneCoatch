@@ -69,7 +69,7 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
     setError(null);
 
     try {
-      const response = await fetch("/api/bookings/availability");
+      const response = await fetch(`${import.meta.env.BASE_URL}api/bookings/availability`);
       const payload = await response.json().catch(() => null);
 
       if (!response.ok) {
@@ -127,7 +127,7 @@ export function BookingModal({ isOpen, onClose }: BookingModalProps) {
     setSuccess(null);
 
     try {
-      const response = await fetch("/api/bookings", {
+      const response = await fetch(`${import.meta.env.BASE_URL}api/bookings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

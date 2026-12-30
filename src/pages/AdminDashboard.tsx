@@ -28,7 +28,7 @@ export default function AdminDashboard() {
   }, []);
 
   async function verifyPassword(passwordToVerify: string) {
-    const response = await fetch("/api/admin/session", {
+    const response = await fetch(`${import.meta.env.BASE_URL}api/admin/session`, {
       headers: {
         "Content-Type": "application/json",
         "x-admin-password": passwordToVerify,
