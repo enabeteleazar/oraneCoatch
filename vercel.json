@@ -3,6 +3,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist/public",
+  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/api/admin/pricing-plans/:id",
@@ -20,7 +21,7 @@
       "source": "/api/bookings/health",
       "destination": "/api/bookings?__booking_route=health"
     },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/:page(rendez-vous|mentions-legales|politique-de-confidentialite|admin)", "destination": "/index.html" }
   ],
   "headers": [
     {

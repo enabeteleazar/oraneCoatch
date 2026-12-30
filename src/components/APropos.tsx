@@ -19,12 +19,12 @@ import { Award, Check, GraduationCap, Leaf } from "lucide-react";
 const AFFICHER_A_PROPOS = true;
 
 const profil = {
-  nom: null as string | null, // ex. "Prénom Nom"
-  titre: null as string | null, // ex. l'intitulé exact de votre activité
-  photo: null as string | null, // ex. "images/orane.webp"
-  photoAlt: "Portrait de votre accompagnante ou accompagnant",
-  bio: [] as string[], // un ou deux courts paragraphes : parcours, ce qui vous a menée ou mené ici
-  formations: [] as string[], // ex. "Intitulé du diplôme, organisme, année"
+  nom: "Orane JAMS" as string | null,
+  titre: "Gestalt-thérapeute et coach thérapeutique à Saron-sur-Aube" as string | null,
+  photo: null as string | null, // TODO : photo fournie par Orane, ex. "images/orane.webp"
+  photoAlt: "Portrait d'Orane JAMS",
+  bio: [] as string[], // TODO : un ou deux courts paragraphes : parcours, ce qui vous a menée ou mené ici
+  formations: [] as string[], // TODO (école, durée, supervision) : ex. "Intitulé du diplôme, organisme, année"
   certifications: [] as string[], // ex. "Intitulé de la certification, organisme, année"
   // Votre façon de travailler : une liste de principes (titre + courte phrase)
   methode: [
@@ -83,7 +83,7 @@ export default function APropos() {
 
         <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={fade}>
           <p className="eyebrow mb-5 flex items-center gap-2 text-primary">
-            <Leaf size={14} strokeWidth={1.5} aria-hidden="true" /> À propos
+            <Leaf size={14} strokeWidth={1.5} aria-hidden="true" /> Qui vous accompagne
           </p>
           <h2 className="display-serif text-5xl leading-[1] md:text-[4rem]">
             {profil.nom ? (

@@ -1,2 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+
+Sitemap: https://orane-coach-therapeutique.fr/sitemap.xml

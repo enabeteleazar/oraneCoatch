@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import EncartUrgence from "@/components/EncartUrgence";
 import PublicEtSeance from "@/components/PublicEtSeance";
+import Gestalt from "@/components/Gestalt";
+import BarreMobile from "@/components/BarreMobile";
 import APropos from "@/components/APropos";
 import CadreDeontologique from "@/components/CadreDeontologique";
 import Temoignages from "@/components/Temoignages";
@@ -14,7 +16,6 @@ import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Ear, HandHeart, Hear
 import heroImg from "@/assets/images/hero.webp";
 
 const phone = "tel:+33686544766";
-const externalSite = "https://orane-coach-therapeutique.fr";
 
 const values = [
   { number: "01", title: "Écoute", text: "Un temps pour déposer ce qui pèse, avec une présence attentive et sans jugement.", icon: Ear },
@@ -89,7 +90,7 @@ export default function Home() {
           <div className="relative z-10 mx-auto flex min-h-[660px] max-w-[1440px] items-center px-6 pb-20 pt-16 md:min-h-[690px] md:px-10 lg:px-[11%]">
             <div className="max-w-[650px]">
               <motion.p initial="hidden" animate="visible" variants={fade} className="eyebrow mb-6 flex items-center gap-3 text-primary">
-                <span className="h-px w-9 bg-primary/65" /> Un espace d'écoute et de soutien
+                <span className="h-px w-9 shrink-0 bg-primary/65" /> Gestalt-thérapie à Saron-sur-Aube
               </motion.p>
               <motion.h1 initial="hidden" animate="visible" variants={fade} transition={{ delay: .08 }} className="display-serif max-w-[650px] text-[clamp(3.7rem,8vw,7.4rem)] leading-[.91] text-[#32352a]">
                 Un moment dur <span className="italic text-primary">à traverser&nbsp;?</span>
@@ -176,6 +177,8 @@ export default function Home() {
             </motion.div>
           </div>
         </section>
+
+        <Gestalt />
 
         <APropos />
 
@@ -276,7 +279,7 @@ export default function Home() {
         <EncartUrgence />
       </main>
 
-      <footer className="bg-[#e7e4d8]">
+      <footer className="bg-[#e7e4d8] pb-24 md:pb-0">
         <div className="mx-auto flex max-w-[1220px] flex-col gap-8 px-6 py-9 md:flex-row md:items-center md:justify-between md:px-10">
           <a href="#accueil" className="flex items-center gap-3" aria-label="ORANE, retour en haut de page">
             <span className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/35 text-primary"><Leaf size={17} strokeWidth={1.3} /></span>
@@ -285,13 +288,14 @@ export default function Home() {
           </a>
           <div className="flex flex-col gap-3 text-xs text-foreground/65 sm:flex-row sm:items-center sm:gap-7">
             <a href={phone} className="transition-colors hover:text-primary">06 86 54 47 66</a>
-            <a href={externalSite} target="_blank" rel="noreferrer" className="transition-colors hover:text-primary">orane-coach-therapeutique.fr</a>
+            <span>Saron-sur-Aube (51260)</span>
             <Link href="/mentions-legales" className="transition-colors hover:text-primary">Mentions légales</Link>
             <Link href="/politique-de-confidentialite" className="transition-colors hover:text-primary">Politique de confidentialité</Link>
           </div>
           <a href="#accueil" className="text-xs text-foreground/55 transition-colors hover:text-primary">Retour en haut ↑</a>
         </div>
       </footer>
+      {!menuOpen && <BarreMobile telephoneHref={phone} />}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarCheck, CalendarPlus, CalendarX, Check, Leaf, Phone } from "lucide-react";
 import { LIBELLE_TYPE, TELEPHONE_CONTACT, cleJour, formaterHeure, formaterJour, type Creneau, type TypeCreneau } from "../../shared/rdv";
 import { appeler, messageErreur } from "@/lib/api";
-import { envoyerFormspree, formspreeConfigure } from "@/lib/contact";
+import { envoyerFormspree, formspreeConfigure, whatsappUrl } from "@/lib/contact";
 import { creerIcs } from "../../shared/ics";
 import { Tarif, useTarifs } from "@/lib/tarifs";
 import EncartUrgence from "@/components/EncartUrgence";
@@ -31,6 +31,7 @@ const bouton =
 export default function RendezVous() {
   const queryClient = useQueryClient();
   const tarifs = useTarifs();
+  const whatsapp = whatsappUrl("Bonjour, je souhaite prendre rendez-vous avec ORANE.");
   const formRef = useRef<HTMLFormElement>(null);
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -224,7 +225,8 @@ export default function RendezVous() {
             Choisissez un créneau, puis laissez vos coordonnées. La confirmation s'affiche aussitôt à l'écran
             {data?.confirmationEmail ? " et vous est envoyée par e-mail" : ", et vous pouvez l'ajouter à votre agenda"}. Vous préférez en parler d'abord ?
             Appelez le{" "}
-            <a href={telHref} className="text-primary underline underline-offset-4">{TELEPHONE_CONTACT}</a>.
+            <a href={telHref} className="whitespace-nowrap text-primary underline underline-offset-4">{TELEPHONE_CONTACT}</a>
+            {whatsapp && <> ou écrivez sur <a href={whatsapp} target="_blank" rel="noreferrer noopener" className="text-primary underline underline-offset-4">WhatsApp</a></>}.
           </p>
 
           <div className="mt-12 grid gap-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
