@@ -136,3 +136,7 @@ models/
 
 # --- Données locales du site (rendez-vous de test, etc.) ---
 .data/
+
+# pnpm est le seul gestionnaire de paquets
+package-lock.json
+yarn.lock

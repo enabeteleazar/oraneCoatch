@@ -22,6 +22,8 @@ beforeEach(async () => {
       created_at timestamp NOT NULL DEFAULT now()
     )
   `);
+  await base.query(`CREATE TABLE pricing_plans (id serial PRIMARY KEY, title text, price_cents integer)`);
+  await base.query(`INSERT INTO pricing_plans (title, price_cents) VALUES ('Ancien tarif', 6000)`);
   await base.query(
     `INSERT INTO booking_slots (slot_date, start_time, end_time, enabled)
      VALUES ($1, $2, $3, true), ($1, $4, $5, false)`,
@@ -46,25 +48,24 @@ afterEach(async () => {
 });
 
 describe("migration des anciens créneaux", () => {
-  it("conserve l’ancienne table et migre une seule fois les horaires vers la nouvelle", async () => {
+  it("archive, migre les horaires puis supprime les tables legacy", async () => {
     const { requete } = await import("./db");
 
     await requete("SELECT 1");
     const tables = await requete(
       `SELECT table_name FROM information_schema.tables
-       WHERE table_schema = 'public' AND table_name IN ($1, $2)
+       WHERE table_schema = 'public' AND table_name IN ($1, $2, $3)
        ORDER BY table_name`,
-      ["booking_slots", "booking_slots_legacy"],
+      ["booking_slots", "booking_slots_legacy", "pricing_plans"],
     );
     const creneaux = await requete(
       `SELECT starts_at, ends_at, enabled, slot_type FROM booking_slots ORDER BY starts_at`,
     );
-    const anciens = await requete("SELECT count(*)::int AS count FROM booking_slots_legacy");
+    const archives = await requete(
+      "SELECT key, jsonb_array_length(value->'rows')::int AS count FROM site_settings WHERE key LIKE 'legacy_%_archive' ORDER BY key",
+    );
 
-    expect(tables.map((ligne) => ligne.table_name)).toEqual([
-      "booking_slots",
-      "booking_slots_legacy",
-    ]);
+    expect(tables.map((ligne) => ligne.table_name)).toEqual(["booking_slots"]);
     expect(creneaux).toEqual([
       {
         starts_at: new Date("2099-06-15T08:00:00.000Z"),
@@ -79,7 +80,10 @@ describe("migration des anciens créneaux", () => {
         slot_type: "seance",
       },
     ]);
-    expect(anciens[0].count).toBe(2);
+    expect(archives).toEqual([
+      { key: "legacy_booking_slots_archive", count: 2 },
+      { key: "legacy_pricing_plans_archive", count: 1 },
+    ]);
 
     await requete("SELECT 1");
     const nombreApresNouvelleRequete = await requete(

@@ -40,14 +40,13 @@ publiées dans le bundle client. La liste complète et les exemples sont dans
 
 ## Créneaux et réservations
 
-- `booking_slots` est la table principale, utilisée par `/admin`, `/api/rdv`
-  et le parcours de réservation associé.
-- `booking_slots_legacy` est conservée pour l’ancienne API `/api/admin/booking-slots`
-  et les routes `/api/bookings`.
-- À la première requête API, le schéma historique est archivé et ses créneaux
-  compatibles sont migrés vers la table principale. Les deux tables restent
-  disponibles ; les modifications ultérieures dans une table ne sont pas
-  répliquées dans l’autre.
+- `booking_slots` est la seule table de créneaux, utilisée par `/admin`,
+  `/api/rdv` et le parcours de réservation.
+- Les tarifs vivent dans `site_settings` et sont servis par `/api/tarifs`.
+- À la première requête API après déploiement, les anciennes tables
+  `booking_slots_legacy`, `booking_slots_legacy_migrations` et `pricing_plans`
+  sont archivées dans `site_settings`, les créneaux compatibles sont migrés,
+  puis ces tables legacy sont supprimées.
 
 Pour tester un déploiement Preview sans toucher aux données de production,
 configurer une base Neon distincte pour l’environnement Preview.
