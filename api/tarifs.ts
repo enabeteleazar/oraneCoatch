@@ -2,9 +2,14 @@ import { TARIFS_PAR_DEFAUT, validerTarifs } from "../shared/tarifs.js";
 import { json, lireJson } from "./_lib/http.js";
 import { origineValide, sessionValide } from "./_lib/auth.js";
 import { ecrireTarifs, lireTarifs, modeStockage } from "./_lib/store.js";
+import { reponseLimite } from "./_lib/rate-limit.js";
 
 /** Public : tarifs affichés sur le site. */
-export async function GET() {
+export async function GET(request: Request) {
+  if (modeStockage() !== "aucune") {
+    const limite = await reponseLimite(request, "tarifs-lecture", 120, 600);
+    if (limite) return limite;
+  }
   try {
     const enreg = modeStockage() === "aucune" ? null : await lireTarifs();
     return json(

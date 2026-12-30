@@ -1,25 +1,29 @@
 import { DELAI_MIN_RESERVATION_HEURES, LIBELLE_TYPE, TELEPHONE_CONTACT, formaterHeure, formaterJourComplet, validerReservation } from "../shared/rdv.js";
 import "./_lib/config.js";
 import { json, lireJson } from "./_lib/http.js";
-import { cleIp, origineValide } from "./_lib/auth.js";
+import { origineValide } from "./_lib/auth.js";
+import { reponseLimite } from "./_lib/rate-limit.js";
 import { agendaConfigure, chevauche, creerEvenement, occupations } from "./_lib/google.js";
 import { adresseNotification, emailConfigure, envoyerEmail } from "./_lib/email.js";
 import { emailConfirmation, emailNotification } from "./_lib/emails-rdv.js";
 import { alerter } from "./_lib/notifier.js";
-import { incrementer, lireCompteur, lireTarifs, modeStockage } from "./_lib/store.js";
+import { lireTarifs, modeStockage } from "./_lib/store.js";
 import { TARIFS_PAR_DEFAUT } from "../shared/tarifs.js";
 import { libererVerrou, lireCreneau, lireCreneauxEntre, prendreVerrou } from "./_lib/rdv-store.js";
 
 const MAX_DEMANDES_PAR_HEURE = 8;
+const MAX_LECTURES_PAR_10_MIN = 60;
 const HORIZON_JOURS = 60;
 const delaiMs = () => DELAI_MIN_RESERVATION_HEURES * 3_600_000;
 const APPELER = `appelez le ${TELEPHONE_CONTACT}`;
 
 /** Public : créneaux libres. Un créneau est occupé dès qu'un événement Google Agenda chevauche son horaire. */
-export async function GET() {
+export async function GET(request: Request) {
   // `confirmationEmail` : la page ne promet un e-mail que si le serveur peut réellement en envoyer.
   const base = { delaiMinHeures: DELAI_MIN_RESERVATION_HEURES, confirmationEmail: emailConfigure() };
   if (modeStockage() === "aucune" || !agendaConfigure()) return json({ creneaux: [], reservationDisponible: false, ...base });
+  const limite = await reponseLimite(request, "rdv-lecture", MAX_LECTURES_PAR_10_MIN, 600);
+  if (limite) return limite;
 
   try {
     const debut = new Date(Date.now() + delaiMs()).toISOString();
@@ -51,15 +55,14 @@ export async function POST(request: Request) {
     return json({ erreur: `La réservation en ligne est indisponible : ${APPELER}.` }, { status: 503 });
   }
 
-  const cleLimite = cleIp(request, "rdv");
-  try {
-    if ((await lireCompteur(cleLimite)) >= MAX_DEMANDES_PAR_HEURE) {
-      return json({ erreur: "Trop de demandes. Réessayez plus tard ou appelez-nous." }, { status: 429, headers: { "Retry-After": "3600" } });
-    }
-    await incrementer(cleLimite, 3600);
-  } catch (erreur) {
-    console.error("Compteur de demandes indisponible", erreur);
-  }
+  const limite = await reponseLimite(
+    request,
+    "rdv",
+    MAX_DEMANDES_PAR_HEURE,
+    3600,
+    "Trop de demandes. Réessayez plus tard ou appelez-nous.",
+  );
+  if (limite) return limite;
 
   try {
     const creneau = await lireCreneau(demande.creneauId);

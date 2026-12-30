@@ -12,13 +12,16 @@ import {
   sessionValide,
   verifierMotDePasse,
 } from "../_lib/auth.js";
-import { incrementer, lireCompteur, modeStockage, supprimer } from "../_lib/store.js";
+import { modeStockage, supprimer } from "../_lib/store.js";
+import { reponseLimite } from "../_lib/rate-limit.js";
 import { agendaConfigure } from "../_lib/google.js";
 import { emailConfigure } from "../_lib/email.js";
 import { canauxAlerte } from "../_lib/notifier.js";
 
 /** État de la session : sert à afficher le formulaire de connexion ou le tableau de bord. */
 export async function GET(request: Request) {
+  const limite = await reponseLimite(request, "session-lecture", 60, 600);
+  if (limite) return limite;
   return json({
     configure: motDePasseConfigure() !== null,
     authentifie: sessionValide(request),
@@ -46,17 +49,17 @@ export async function POST(request: Request) {
   const saisi = typeof corps?.motDePasse === "string" ? corps.motDePasse : "";
   if (saisi.length === 0 || saisi.length > 200) return json({ erreur: "Saisissez votre mot de passe." }, { status: 400 });
 
+  // Compté avant la vérification, de façon atomique : les tentatives
+  // parallèles sont limitées aussi. Réinitialisé en cas de succès ci-dessous.
+  const limite = await reponseLimite(
+    request,
+    "echecs",
+    MAX_ECHECS,
+    FENETRE_ECHECS_S,
+    "Trop de tentatives. Réessayez dans quelques minutes.",
+  );
+  if (limite) return limite;
   const cle = cleEchecs(request);
-  try {
-    if ((await lireCompteur(cle)) >= MAX_ECHECS) {
-      return json(
-        { erreur: "Trop de tentatives. Réessayez dans quelques minutes." },
-        { status: 429, headers: { "Retry-After": String(FENETRE_ECHECS_S) } },
-      );
-    }
-  } catch (erreur) {
-    console.error("Compteur de tentatives indisponible", erreur);
-  }
 
   if (verifierMotDePasse(saisi)) {
     try {
@@ -67,11 +70,6 @@ export async function POST(request: Request) {
     return json({ authentifie: true }, { headers: { "Set-Cookie": cookieSession(request, creerJeton(motDePasse)) } });
   }
 
-  try {
-    await incrementer(cle, FENETRE_ECHECS_S);
-  } catch (erreur) {
-    console.error("Compteur de tentatives indisponible", erreur);
-  }
   await attendre(600);
   return json({ erreur: "Mot de passe incorrect." }, { status: 401 });
 }

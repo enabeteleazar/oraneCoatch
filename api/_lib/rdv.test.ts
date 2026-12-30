@@ -5,7 +5,7 @@ const creneau = { id: "11111111-1111-4111-8111-111111111111", debut: "2099-01-07
 
 vi.mock("./google.js", () => ({ agendaConfigure: () => true, chevauche: () => false, occupations: async () => [], creerEvenement: vi.fn(async () => undefined) }));
 vi.mock("./rdv-store.js", () => ({ libererVerrou: async () => undefined, lireCreneau: async () => creneau, lireCreneauxEntre: async () => [], prendreVerrou: async () => true }));
-vi.mock("./store.js", () => ({ incrementer: async () => undefined, lireCompteur: async () => 0, lireTarifs: async () => null, modeStockage: () => "neon" }));
+vi.mock("./store.js", () => ({ incrementer: async () => 1, lireTarifs: async () => null, modeStockage: () => "neon" }));
 
 const { GET, POST } = await import("../rdv");
 
@@ -71,8 +71,8 @@ describe("e-mails de réservation", () => {
   });
 
   it("n'annonce un e-mail de confirmation que si le service est configuré", async () => {
-    expect(await (await GET()).json()).toMatchObject({ confirmationEmail: true });
+    expect(await (await GET(new Request("https://site.test/api/rdv"))).json()).toMatchObject({ confirmationEmail: true });
     vi.stubEnv("RESEND_API_KEY", "");
-    expect(await (await GET()).json()).toMatchObject({ confirmationEmail: false });
+    expect(await (await GET(new Request("https://site.test/api/rdv"))).json()).toMatchObject({ confirmationEmail: false });
   });
 });

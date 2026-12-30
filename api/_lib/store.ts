@@ -39,20 +39,17 @@ function safeJson(texte: string): unknown {
 
 /* ---------- Compteurs (limitation des tentatives) ---------- */
 
-export async function lireCompteur(cle: string): Promise<number> {
-  const lignes = await requete(`SELECT count FROM rate_limits WHERE key = $1 AND expires_at > now()`, [cle]);
-  return Number(lignes[0]?.count ?? 0) || 0;
-}
-
-export async function incrementer(cle: string, ttlSecondes: number): Promise<void> {
-  await requete(
+export async function incrementer(cle: string, ttlSecondes: number): Promise<number> {
+  const lignes = await requete(
     `INSERT INTO rate_limits (key, count, expires_at) VALUES ($1, 1, now() + make_interval(secs => $2))
      ON CONFLICT (key) DO UPDATE SET
        count = CASE WHEN rate_limits.expires_at <= now() THEN 1 ELSE rate_limits.count + 1 END,
-       expires_at = CASE WHEN rate_limits.expires_at <= now() THEN now() + make_interval(secs => $2) ELSE rate_limits.expires_at END`,
+       expires_at = CASE WHEN rate_limits.expires_at <= now() THEN now() + make_interval(secs => $2) ELSE rate_limits.expires_at END
+     RETURNING count`,
     [cle, ttlSecondes],
   );
   if (Math.random() < 0.02) await requete(`DELETE FROM rate_limits WHERE expires_at < now() - interval '1 day'`);
+  return Number(lignes[0]?.count ?? 1) || 1;
 }
 
 export async function supprimer(cle: string): Promise<void> {
