@@ -3,8 +3,7 @@ import { Link } from "wouter";
 import { ArrowLeft, Leaf } from "lucide-react";
 
 /**
- * TODO : renseigner les valeurs à `null` (informations que seule Orane peut confirmer).
- * - Une valeur à `null` n'apparaît pas sur le site : ne jamais y mettre de texte provisoire.
+ * N'y inscrire que des informations confirmées par Orane, jamais de texte provisoire.
  * - TODO : vérifier la région d'hébergement choisie pour Google, Neon, Formspree et Resend.
  * - Les durées de conservation sont des valeurs usuelles proposées : à confirmer.
  * - Les polices sont auto-hébergées : aucun élément externe n'est chargé par le site.
@@ -13,16 +12,16 @@ import { ArrowLeft, Leaf } from "lucide-react";
  */
 const infos = {
   responsable: "ORANE – Coach thérapeutique",
-  exploitant: "Orane JAMS",
-  adresse: null as string | null, // TODO : adresse professionnelle
-  email: null as string | null, // TODO : adresse e-mail de contact
+  exploitant: "Orane-Marie JAMS",
+  adresse: "Rue de Beaugis, 51260 Saron-sur-Aube",
+  email: "contact@orane-coach-therapeutique.fr",
   telephone: "06 86 54 47 66",
   telephoneHref: "tel:+33686544766",
   hebergeur: "Vercel Inc.",
-  // TODO : durées de conservation, ex. "1 an après le rendez-vous"
-  dureeReservation: null as string | null,
-  dureeMessages: null as string | null,
-  dureeSuivi: null as string | null, // après la dernière séance
+  // Repères : recommandation CNIL (3 ans après le dernier contact) et prescription civile (5 ans, art. 2224 du Code civil).
+  dureeReservation: "3 ans après le dernier échange (demande sans suite) ou 5 ans après la dernière séance",
+  dureeMessages: "3 ans après le dernier échange",
+  dureeSuivi: "5 ans après la dernière séance (délai légal de prescription)",
   miseAJour: "30 décembre 2026",
 };
 
@@ -89,8 +88,8 @@ export default function PolitiqueConfidentialite() {
                 par {infos.exploitant}.
               </p>
               <ul className="space-y-1">
-                {infos.adresse && <li><strong className={strong}>Adresse :</strong> {infos.adresse}</li>}
-                {infos.email && <li><strong className={strong}>E-mail :</strong> {infos.email}</li>}
+                <li><strong className={strong}>Adresse :</strong> {infos.adresse}</li>
+                <li><strong className={strong}>E-mail :</strong> <a href={`mailto:${infos.email}`} className={`${ext} break-words`}>{infos.email}</a></li>
                 <li>
                   <strong className={strong}>Téléphone :</strong>{" "}
                   <a href={infos.telephoneHref} className={ext}>{infos.telephone}</a>
@@ -165,7 +164,7 @@ export default function PolitiqueConfidentialite() {
                 compte de l'exploitant : Google (Google Agenda, où sont enregistrés les rendez-vous), Neon (base de
                 données des créneaux proposés et des tarifs : aucune donnée personnelle de visiteur n'y est
                 enregistrée), Formspree (réception du formulaire de contact et des notifications de rendez-vous par
-                e-mail), et, si ce service est activé, Resend (envoi des e-mails de confirmation). Pour prévenir l'exploitant d'une nouvelle réservation, un message ne contenant que la date, l'heure et
+                e-mail) et Resend (envoi des e-mails de confirmation). Pour prévenir l'exploitant d'une nouvelle réservation, un message ne contenant que la date, l'heure et
                 le type de séance (aucune coordonnée) peut être envoyé via WhatsApp (Meta) ou ntfy. Si vous cliquez sur
                 le bouton WhatsApp, votre échange est ensuite soumis aux conditions de WhatsApp. Certains de ces
                 prestataires peuvent traiter des données hors de l'Union européenne, dans le cadre des garanties
@@ -176,9 +175,9 @@ export default function PolitiqueConfidentialite() {
             <Section title="5. Combien de temps sont-elles conservées ?">
               <ul className="list-disc space-y-2 pl-5">
                 <li><strong className={strong}>Demande de contact sans suite :</strong> 3 ans après le dernier échange.</li>
-                {infos.dureeReservation && <li><strong className={strong}>Réservation en ligne :</strong> l'événement inscrit à l'agenda de l'exploitant est conservé {infos.dureeReservation}.</li>}
-                {infos.dureeMessages && <li><strong className={strong}>Messages reçus par le formulaire de contact :</strong> {infos.dureeMessages}.</li>}
-                {infos.dureeSuivi && <li><strong className={strong}>Données de suivi d'accompagnement :</strong> pendant la durée de l'accompagnement, puis {infos.dureeSuivi} après la dernière séance.</li>}
+                <li><strong className={strong}>Réservation en ligne :</strong> l'événement inscrit à l'agenda de l'exploitant est conservé {infos.dureeReservation}.</li>
+                <li><strong className={strong}>Messages reçus par le formulaire de contact :</strong> {infos.dureeMessages}.</li>
+                <li><strong className={strong}>Données de suivi d'accompagnement :</strong> pendant la durée de l'accompagnement, puis {infos.dureeSuivi}.</li>
                 <li><strong className={strong}>Pièces comptables (factures) :</strong> 10 ans, conformément à la loi.</li>
               </ul>
               <p>À l'issue de ces délais, les données sont supprimées ou anonymisées.</p>

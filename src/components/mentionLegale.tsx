@@ -9,18 +9,22 @@ import { ArrowLeft, Leaf } from "lucide-react";
  */
 const infos = {
   marque: "ORANE – Coach thérapeutique",
-  nom: "Orane JAMS",
-  statut: null as string | null, // TODO : forme juridique (ex. entrepreneur individuel, micro-entreprise)
-  siret: null as string | null, // TODO : numéro SIRET
-  adresse: null as string | null, // TODO : adresse professionnelle
+  nom: "Orane-Marie JAMS, EI",
+  statut: "Entrepreneur individuel (EI), micro-entreprise",
+  siret: "106 036 734 00015",
+  immatriculation: "Registre national des entreprises (RNE)",
+  tva: "Franchise en base de TVA",
+  adresse: "Rue de Beaugis, 51260 Saron-sur-Aube",
   telephone: "06 86 54 47 66",
   telephoneHref: "tel:+33686544766",
-  email: null as string | null, // TODO : adresse e-mail de contact
-  directeurPublication: null as string | null, // TODO : nom du directeur de la publication
+  email: "contact@orane-coach-therapeutique.fr",
+  directeurPublication: "Orane-Marie JAMS",
   hebergeurNom: "Vercel Inc.",
   hebergeurAdresse: "440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis",
   hebergeurSite: "vercel.com",
   hebergeurHref: "https://vercel.com",
+  realisationNom: "DevStream Solutions",
+  realisationHref: "https://devstream-solutions.vercel.app",
   mediateur: null as string | null, // TODO : nom et coordonnées du médiateur de la consommation
   site: "orane-coach-therapeutique.fr",
   siteHref: "https://orane-coach-therapeutique.fr",
@@ -94,17 +98,19 @@ export default function MentionLegale() {
                 <Ligne libelle="Statut juridique" valeur={infos.statut} />
                 <Ligne libelle="Exploitant" valeur={infos.nom} />
                 <Ligne libelle="SIRET" valeur={infos.siret} />
+                <Ligne libelle="Immatriculation" valeur={infos.immatriculation} />
+                <Ligne libelle="TVA" valeur={infos.tva} />
                 <Ligne libelle="Adresse" valeur={infos.adresse} />
                 <li>
                   <strong className="font-medium text-foreground">Téléphone :</strong>{" "}
                   <a href={infos.telephoneHref} className="text-primary underline underline-offset-4">{infos.telephone}</a>
                 </li>
-                <Ligne libelle="E-mail" valeur={infos.email} />
+                <li><strong className="font-medium text-foreground">E-mail :</strong> <a href={`mailto:${infos.email}`} className="break-words text-primary underline underline-offset-4">{infos.email}</a></li>
               </ul>
             </Section>
 
             {infos.directeurPublication && (
-              <Section title={titre("Directeur de la publication")}>
+              <Section title={titre("Directrice de la publication")}>
                 <p>{infos.directeurPublication}</p>
               </Section>
             )}
@@ -116,6 +122,13 @@ export default function MentionLegale() {
                 <Ligne libelle="Adresse" valeur={infos.hebergeurAdresse} />
                 <li><strong className="font-medium text-foreground">Site :</strong> <a href={infos.hebergeurHref} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{infos.hebergeurSite}</a></li>
               </ul>
+            </Section>
+
+            <Section title={titre("Conception et réalisation")}>
+              <p>
+                Site conçu et réalisé par{" "}
+                <a href={infos.realisationHref} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{infos.realisationNom}</a>.
+              </p>
             </Section>
 
             <Section title={titre("Nature des services")}>
