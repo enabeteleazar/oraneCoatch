@@ -3,8 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const creneau = { id: "11111111-1111-4111-8111-111111111111", debut: "2099-01-07T08:00:00.000Z", fin: "2099-01-07T09:30:00.000Z", type: "seance" };
 
-vi.mock("./google.js", () => ({ agendaConfigure: () => true, chevauche: () => false, occupations: async () => [], creerEvenement: vi.fn(async () => undefined) }));
-vi.mock("./rdv-store.js", () => ({ libererVerrou: async () => undefined, lireCreneau: async () => creneau, lireCreneauxEntre: async () => [], prendreVerrou: async () => true }));
+vi.mock("./google.js", () => ({ agendaConfigure: () => true, chevauche: () => false, occupations: async () => [], evenementDuCreneau: async () => null, creerEvenement: vi.fn(async () => ({ id: "evt", deja: false })) }));
+vi.mock("./rdv-store.js", () => ({
+  libererVerrou: async () => undefined,
+  lireCreneau: async () => creneau,
+  lireCreneauxEntre: async () => [],
+  prendreVerrou: async () => true,
+  lireDemande: async () => null,
+  reclamerDemande: async (d: Record<string, unknown>) => ({ ...d, statut: "en_cours", eventId: null, majLe: "" }),
+  reprendreDemande: async () => true,
+  marquerDemande: async () => undefined,
+}));
 vi.mock("./store.js", () => ({ incrementer: async () => 1, lireTarifs: async () => null, modeStockage: () => "neon" }));
 
 const { GET, POST } = await import("../rdv");

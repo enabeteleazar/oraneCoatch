@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, Bell, CalendarPlus, Mail, Phone, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, Bell, CalendarPlus, Mail, Phone, Power, Trash2, XCircle } from "lucide-react";
 import { TARIFS_PAR_DEFAUT, validerTarifs, type Tarifs } from "../../../shared/tarifs";
 import {
   LIBELLE_TYPE,
@@ -15,7 +15,7 @@ import { boutonCss, boutonDiscretCss, champCss, type Session } from "./commun";
 
 type CreneauAdmin = Creneau & {
   /** libre : aucun événement ; reserve : réservation faite via le site ; occupe : autre événement de l'agenda. */
-  etat: "libre" | "reserve" | "occupe";
+  etat: "libre" | "reserve" | "occupe" | "desactive";
   reservation: { nom: string; telephone: string; email: string; message: string; creeLe: string } | null;
   evenement: { titre: string } | null;
 };
@@ -115,6 +115,22 @@ export default function AdminCreneaux({ session, onSessionExpiree }: { session: 
     setActionEnCours(null);
     if (r.status === 401) return onSessionExpiree();
     setMessage(r.ok ? { type: "ok", texte: "Créneau supprimé." } : { type: "erreur", texte: messageErreur(r, "La suppression a échoué.") });
+    await charger();
+  }
+
+  async function basculer(c: CreneauAdmin, actif: boolean) {
+    setActionEnCours(c.id);
+    const r = await appeler(`admin/creneaux?id=${encodeURIComponent(c.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ actif }),
+    });
+    setActionEnCours(null);
+    if (r.status === 401) return onSessionExpiree();
+    setMessage(
+      r.ok
+        ? { type: "ok", texte: actif ? "Créneau réactivé : il est de nouveau proposé en ligne." : "Créneau désactivé : il n'est plus proposé en ligne." }
+        : { type: "erreur", texte: messageErreur(r, "La modification a échoué.") },
+    );
     await charger();
   }
 
@@ -292,19 +308,29 @@ export default function AdminCreneaux({ session, onSessionExpiree }: { session: 
                         {formaterHeure(c.debut)} – {formaterHeure(c.fin)}
                       </span>
                       <span className="text-xs text-muted-foreground">{LIBELLE_TYPE[c.type]}</span>
-                      <span className={`rounded-full px-3 py-1 text-xs ${c.etat === "reserve" ? "bg-primary/15 text-primary" : c.etat === "occupe" ? "bg-[#e9d9c4] text-[#7a5a2e]" : "bg-[#ece8da] text-foreground/65"}`}>
-                        {c.etat === "reserve" ? "Réservé" : c.etat === "occupe" ? "Occupé (agenda)" : "Libre"}
+                      <span className={`rounded-full px-3 py-1 text-xs ${c.etat === "reserve" ? "bg-primary/15 text-primary" : c.etat === "occupe" ? "bg-[#e9d9c4] text-[#7a5a2e]" : c.etat === "desactive" ? "bg-destructive/10 text-destructive" : "bg-[#ece8da] text-foreground/65"}`}>
+                        {c.etat === "reserve" ? "Réservé" : c.etat === "occupe" ? "Occupé (agenda)" : c.etat === "desactive" ? "Désactivé" : "Libre"}
                       </span>
-                      <span className="ml-auto">
-                        {c.etat === "reserve" ? (
+                      <span className="ml-auto flex flex-wrap gap-2">
+                        {c.etat === "reserve" || c.reservation ? (
                           <button type="button" disabled={actionEnCours === c.id} onClick={() => annuler(c)} className={boutonDiscretCss}>
                             <XCircle size={14} /> Annuler le rendez-vous
                           </button>
-                        ) : (
+                        ) : null}
+                        {c.etat === "desactive" ? (
+                          <button type="button" disabled={actionEnCours === c.id} onClick={() => basculer(c, true)} className={boutonDiscretCss}>
+                            <Power size={14} /> Réactiver
+                          </button>
+                        ) : c.etat !== "reserve" ? (
+                          <button type="button" disabled={actionEnCours === c.id} onClick={() => basculer(c, false)} className={boutonDiscretCss}>
+                            <Power size={14} /> Désactiver
+                          </button>
+                        ) : null}
+                        {c.etat !== "reserve" && !c.reservation ? (
                           <button type="button" disabled={actionEnCours === c.id} onClick={() => supprimer(c)} className={boutonDiscretCss}>
                             <Trash2 size={14} /> Supprimer
                           </button>
-                        )}
+                        ) : null}
                       </span>
                     </div>
                     {c.etat === "occupe" && c.evenement && (
@@ -312,7 +338,7 @@ export default function AdminCreneaux({ session, onSessionExpiree }: { session: 
                         Un événement de Google Agenda occupe ce créneau : « {c.evenement.titre} ». Il n'est donc pas proposé en ligne.
                       </p>
                     )}
-                    {c.etat === "reserve" && c.reservation && (
+                    {c.reservation && (
                       <div className="mt-3 rounded-xl bg-[#f1eee3] p-3 text-sm leading-[1.8]">
                         <p className="font-medium">{c.reservation.nom}</p>
                         <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-foreground/75">

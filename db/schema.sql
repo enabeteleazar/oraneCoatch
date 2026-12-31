@@ -33,3 +33,18 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   count      integer NOT NULL,
   expires_at timestamptz NOT NULL
 );
+
+-- Idempotence des réservations : une clé (générée par le navigateur, conservée entre
+-- les réessais) = une seule demande. Aucune donnée personnelle, empreinte seulement.
+CREATE TABLE IF NOT EXISTS booking_requests (
+  idempotency_key text PRIMARY KEY,
+  slot_id         uuid NOT NULL,
+  request_hash    text NOT NULL,
+  status          text NOT NULL CHECK (status IN ('en_cours', 'confirmee', 'echouee')),
+  google_event_id text,
+  starts_at       timestamptz NOT NULL,
+  ends_at         timestamptz NOT NULL,
+  slot_type       text NOT NULL CHECK (slot_type IN ('decouverte', 'seance')),
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);

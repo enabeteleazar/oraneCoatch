@@ -35,6 +35,20 @@ const SCHEMA = [
     value      jsonb NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  // Idempotence des réservations : une clé = une seule demande, sans données personnelles
+  // (empreinte de la demande seulement). Permet de rejouer une réponse sans double rendez-vous.
+  `CREATE TABLE IF NOT EXISTS booking_requests (
+    idempotency_key text PRIMARY KEY,
+    slot_id         uuid NOT NULL,
+    request_hash    text NOT NULL,
+    status          text NOT NULL CHECK (status IN ('en_cours', 'confirmee', 'echouee')),
+    google_event_id text,
+    starts_at       timestamptz NOT NULL,
+    ends_at         timestamptz NOT NULL,
+    slot_type       text NOT NULL CHECK (slot_type IN ('decouverte', 'seance')),
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    updated_at      timestamptz NOT NULL DEFAULT now()
+  )`,
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key        text PRIMARY KEY,
     count      integer NOT NULL,

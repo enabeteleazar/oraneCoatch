@@ -57,6 +57,9 @@ export default function RendezVous() {
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  // Clé d'idempotence d'une soumission : conservée entre les réessais pour le même
+  // créneau, régénérée si le créneau change. Un double envoi ne crée qu'un rendez-vous.
+  const cleIdempotence = useRef<{ creneauId: string; cle: string } | null>(null);
 
   useEffect(() => {
     const ancienTitre = document.title;
@@ -112,9 +115,21 @@ export default function RendezVous() {
     }
     setEnvoi(true);
     setErreur("");
+    if (cleIdempotence.current?.creneauId !== creneauChoisi.id) {
+      cleIdempotence.current = { creneauId: creneauChoisi.id, cle: crypto.randomUUID() };
+    }
     const r = await appeler("rdv", {
       method: "POST",
-      body: JSON.stringify({ creneauId: creneauChoisi.id, nom, telephone, email, message, consentement, site: piege }),
+      body: JSON.stringify({
+        creneauId: creneauChoisi.id,
+        nom,
+        telephone,
+        email,
+        message,
+        consentement,
+        site: piege,
+        cleIdempotence: cleIdempotence.current.cle,
+      }),
     });
     setEnvoi(false);
 
@@ -123,7 +138,7 @@ export default function RendezVous() {
       const emailEnvoye = r.data.emailEnvoye === true;
 
       // Si le serveur n'a pas pu prévenir ORANE par e-mail, elle l'est par Formspree (depuis le navigateur).
-      let prevenu = r.data.notificationEnvoyee === true;
+      let prevenu = r.data.notificationEnvoyee === true || r.data.dejaEnregistre === true;
       if (!prevenu && formspreeConfigure()) {
         const envoi = await envoyerFormspree({
           _subject: `Nouveau rendez-vous : ${nom.trim()}, ${rdv.jour} à ${rdv.heure}`,
@@ -142,7 +157,8 @@ export default function RendezVous() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       setErreur(messageErreur(r, `La réservation a échoué. Réessayez ou appelez le ${TELEPHONE_CONTACT}.`));
-      if (r.status === 409 || r.status === 404) {
+      // « en_cours » : même demande déjà en enregistrement, on garde le créneau et la clé pour réessayer.
+      if ((r.status === 409 && r.data?.code !== "en_cours") || r.status === 404) {
         setChoix(null);
         await queryClient.invalidateQueries({ queryKey: ["creneaux"] });
       }

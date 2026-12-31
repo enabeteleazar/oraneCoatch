@@ -37,7 +37,7 @@ export const LIBELLE_TYPE: Record<TypeCreneau, string> = {
 };
 
 /** Dates stockées en ISO UTC (ex. « 2026-11-03T13:30:00.000Z »). */
-export type Creneau = { id: string; debut: string; fin: string; type: TypeCreneau };
+export type Creneau = { id: string; debut: string; fin: string; type: TypeCreneau; /** false = désactivé (visible dans l'admin seulement). */ actif?: boolean };
 
 export type Reservation = {
   creneauId: string;
@@ -170,6 +170,11 @@ export type DemandeReservation = {
   consentement: true;
   /** Champ piège pour les robots : doit rester vide. */
   site: string;
+  /**
+   * Clé d'idempotence générée par le navigateur et conservée entre les réessais
+   * d'une même soumission : un double envoi ne crée qu'un seul rendez-vous.
+   */
+  cleIdempotence?: string;
 };
 
 export type ValidationReservation = { ok: true; demande: DemandeReservation } | { ok: false; erreur: string };
@@ -187,6 +192,10 @@ export function validerReservation(entree: unknown): ValidationReservation {
   const email = texte(e.email).toLowerCase();
   const message = typeof e.message === "string" ? e.message.trim() : "";
   const site = texte(e.site);
+  const cleIdempotence = texte(e.cleIdempotence);
+  if (cleIdempotence && !/^[A-Za-z0-9_-]{16,64}$/.test(cleIdempotence)) {
+    return { ok: false, erreur: "Demande invalide." };
+  }
 
   if (!creneauId || creneauId.length > 64) return { ok: false, erreur: "Choisissez un créneau." };
   if (nom.length < 2 || nom.length > 100 || !sansControle(nom)) return { ok: false, erreur: "Indiquez votre nom (2 à 100 caractères)." };
@@ -201,5 +210,5 @@ export function validerReservation(entree: unknown): ValidationReservation {
   if (e.consentement !== true) {
     return { ok: false, erreur: "Vous devez accepter l'utilisation de vos informations pour réserver." };
   }
-  return { ok: true, demande: { creneauId, nom, telephone, email, message, consentement: true, site } };
+  return { ok: true, demande: { creneauId, nom, telephone, email, message, consentement: true, site, ...(cleIdempotence ? { cleIdempotence } : {}) } };
 }

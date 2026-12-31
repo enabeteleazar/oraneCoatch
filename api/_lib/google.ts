@@ -122,6 +122,7 @@ export type EvenementAgenda = {
   debut: number;
   fin: number;
   creneauId: string | null;
+  cleIdempotence: string | null;
   client: (Client & { creeLe: string }) | null;
 };
 
@@ -151,6 +152,7 @@ function versEvenement(e: EvenementGoogle): EvenementAgenda | null {
     debut,
     fin,
     creneauId: p.creneauId ?? null,
+    cleIdempotence: p.cleIdempotence ?? null,
     client: p.creneauId
       ? { nom: p.clientNom ?? "", telephone: p.clientTelephone ?? "", email: p.clientEmail ?? "", message: p.clientMessage ?? "", creeLe: e.created ?? "" }
       : null,
@@ -191,13 +193,30 @@ export async function evenementDuCreneau(creneauId: string): Promise<EvenementAg
   return null;
 }
 
-export type EvenementEntree = { titre: string; description: string; debutIso: string; finIso: string; lieu?: string; creneauId: string; client: Client };
+export type EvenementEntree = {
+  titre: string;
+  description: string;
+  debutIso: string;
+  finIso: string;
+  lieu?: string;
+  creneauId: string;
+  client: Client;
+  /** Identifiant d'événement déterministe (dérivé de la clé d'idempotence) : Google refuse un doublon. */
+  idEvenement?: string;
+  cleIdempotence?: string;
+};
 
-export async function creerEvenement(e: EvenementEntree): Promise<string> {
+/**
+ * Crée l'événement. Avec un `idEvenement` déterministe, un réessai après une réponse
+ * perdue reçoit un conflit Google (409) au lieu de créer un doublon : on le signale
+ * par `deja: true`, le rendez-vous existe déjà.
+ */
+export async function creerEvenement(e: EvenementEntree): Promise<{ id: string; deja: boolean }> {
   const id = await idAgenda();
   const reponse = await appeler(`/calendars/${encodeURIComponent(id)}/events`, {
     method: "POST",
     body: JSON.stringify({
+      ...(e.idEvenement ? { id: e.idEvenement } : {}),
       summary: e.titre,
       description: e.description,
       location: e.lieu,
@@ -207,6 +226,7 @@ export async function creerEvenement(e: EvenementEntree): Promise<string> {
       extendedProperties: {
         private: {
           creneauId: e.creneauId,
+          ...(e.cleIdempotence ? { cleIdempotence: e.cleIdempotence } : {}),
           clientNom: e.client.nom,
           clientTelephone: e.client.telephone,
           clientEmail: e.client.email,
@@ -215,10 +235,11 @@ export async function creerEvenement(e: EvenementEntree): Promise<string> {
       },
     }),
   });
+  if (reponse.status === 409 && e.idEvenement) return { id: e.idEvenement, deja: true };
   if (!reponse.ok) throw new Error(`Google Agenda (création) HTTP ${reponse.status}`);
   const data = (await reponse.json()) as { id?: string };
   if (!data.id) throw new Error("Google Agenda : identifiant d'événement manquant");
-  return data.id;
+  return { id: data.id, deja: false };
 }
 
 export async function supprimerEvenement(eventId: string): Promise<void> {
