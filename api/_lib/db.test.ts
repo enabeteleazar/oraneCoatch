@@ -54,9 +54,9 @@ describe("migration des anciens créneaux", () => {
     await requete("SELECT 1");
     const tables = await requete(
       `SELECT table_name FROM information_schema.tables
-       WHERE table_schema = 'public' AND table_name IN ($1, $2, $3, $4)
+       WHERE table_schema = 'public' AND table_name IN ($1, $2, $3, $4, $5)
        ORDER BY table_name`,
-      ["booking_requests", "booking_slots", "booking_slots_legacy", "pricing_plans"],
+      ["booking_requests", "booking_slots", "booking_slots_legacy", "discovery_bookings", "pricing_plans"],
     );
     const creneaux = await requete(
       `SELECT starts_at, ends_at, enabled, slot_type FROM booking_slots ORDER BY starts_at`,
@@ -65,7 +65,7 @@ describe("migration des anciens créneaux", () => {
       "SELECT key, jsonb_array_length(value->'rows')::int AS count FROM site_settings WHERE key LIKE 'legacy_%_archive' ORDER BY key",
     );
 
-    expect(tables.map((ligne) => ligne.table_name)).toEqual(["booking_requests", "booking_slots"]);
+    expect(tables.map((ligne) => ligne.table_name)).toEqual(["booking_requests", "booking_slots", "discovery_bookings"]);
     expect(creneaux).toEqual([
       {
         starts_at: new Date("2099-06-15T08:00:00.000Z"),

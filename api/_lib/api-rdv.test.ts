@@ -23,14 +23,22 @@ const etat = vi.hoisted(() => ({
   evenement: null as { id: string; cleIdempotence: string; client: { email: string } } | null,
   demandes: new Map<string, Demande>(),
   creations: [] as { idEvenement?: string; cleIdempotence?: string }[],
+  typeCreneau: "seance" as "seance" | "decouverte",
+  decouverteDeja: false,
+  decouverteEnregistrementOk: true,
+  decouvertesEnregistrees: [] as unknown[],
+  evenementsSupprimes: [] as string[],
 }));
 const creneau = { id: "11111111-1111-4111-8111-111111111111", debut: "2099-01-07T08:00:00.000Z", fin: "2099-01-07T09:30:00.000Z", type: "seance" as const };
+const creneauActuel = () => ({ ...creneau, type: etat.typeCreneau });
 
 vi.mock("./google.js", () => ({
   agendaConfigure: () => true,
   chevauche: () => etat.occupe,
   occupations: async () => (etat.occupe ? [{ debut: 0, fin: 1 }] : []),
   evenementDuCreneau: async () => etat.evenement,
+  evenements: async () => [],
+  supprimerEvenement: async (id: string) => { etat.evenementsSupprimes.push(id); },
   creerEvenement: vi.fn(async (e: { idEvenement?: string; cleIdempotence?: string }) => {
     etat.creations.push(e);
     if (!etat.agendaOk) {
@@ -44,8 +52,8 @@ vi.mock("./google.js", () => ({
 }));
 vi.mock("./rdv-store.js", () => ({
   libererVerrou: vi.fn(async () => undefined),
-  lireCreneau: async () => (etat.creneau ? creneau : null),
-  lireCreneauxEntre: async () => [creneau],
+  lireCreneau: async () => (etat.creneau ? creneauActuel() : null),
+  lireCreneauxEntre: async () => [creneauActuel()],
   prendreVerrou: async () => etat.verrou,
   lireDemande: async (cle: string) => etat.demandes.get(cle) ?? null,
   reclamerDemande: async (d: Omit<Demande, "statut" | "eventId" | "majLe">) => {
@@ -69,6 +77,18 @@ vi.mock("./rdv-store.js", () => ({
   },
 }));
 vi.mock("./store.js", () => ({ incrementer: async () => 1, lireTarifs: async () => null, modeStockage: () => "neon" }));
+vi.mock("./decouverte.js", () => ({
+  MESSAGE_DECOUVERTE_DEJA_UTILISEE:
+    "Vous avez déjà bénéficié de votre séance découverte offerte. Pour continuer votre accompagnement, vous pouvez réserver une séance individuelle.",
+  LIEN_SEANCE_INDIVIDUELLE: "/rendez-vous?type=seance",
+  synchroDecouvertesFaite: async () => true,
+  synchroniserDecouvertes: async () => 0,
+  decouverteDejaUtilisee: async () => (etat.decouverteDeja ? { id: "ancienne" } : null),
+  enregistrerDecouverte: async (e: unknown) => {
+    etat.decouvertesEnregistrees.push(e);
+    return etat.decouverteEnregistrementOk ? { id: "nouvelle" } : null;
+  },
+}));
 
 const { GET, POST } = await import("../rdv");
 const corps = {
@@ -94,6 +114,11 @@ describe("API réservation", () => {
     etat.evenement = null;
     etat.demandes.clear();
     etat.creations = [];
+    etat.typeCreneau = "seance";
+    etat.decouverteDeja = false;
+    etat.decouverteEnregistrementOk = true;
+    etat.decouvertesEnregistrees = [];
+    etat.evenementsSupprimes = [];
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -150,6 +175,43 @@ describe("API réservation", () => {
     expect(r2.status).toBe(200);
     expect(await r2.json()).toMatchObject({ ok: true, dejaEnregistre: true });
     expect(etat.creations).toHaveLength(1);
+  });
+  it("découverte déjà utilisée : blocage serveur, message exact et lien séance individuelle", async () => {
+    etat.typeCreneau = "decouverte";
+    etat.decouverteDeja = true;
+    const r = await poster();
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({
+      erreur:
+        "Vous avez déjà bénéficié de votre séance découverte offerte. Pour continuer votre accompagnement, vous pouvez réserver une séance individuelle.",
+      code: "decouverte_deja_utilisee",
+      lienSeanceIndividuelle: "/rendez-vous?type=seance",
+    });
+    expect(etat.creations).toHaveLength(0);
+  });
+  it("séance individuelle payante toujours possible après une découverte", async () => {
+    etat.typeCreneau = "seance";
+    etat.decouverteDeja = true;
+    const r = await poster();
+    expect(r.status).toBe(200);
+    expect(etat.creations).toHaveLength(1);
+    expect(etat.decouvertesEnregistrees).toHaveLength(0);
+  });
+  it("découverte confirmée : enregistrée au registre", async () => {
+    etat.typeCreneau = "decouverte";
+    const r = await poster();
+    expect(r.status).toBe(200);
+    expect(etat.decouvertesEnregistrees).toHaveLength(1);
+    expect(etat.decouvertesEnregistrees[0]).toMatchObject({ email: corps.email, telephone: corps.telephone, creneauId: creneau.id });
+  });
+  it("course simultanée perdue au registre : événement supprimé et blocage", async () => {
+    etat.typeCreneau = "decouverte";
+    etat.decouverteEnregistrementOk = false;
+    const r = await poster();
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ code: "decouverte_deja_utilisee" });
+    expect(etat.creations).toHaveLength(1);
+    expect(etat.evenementsSupprimes).toHaveLength(1);
   });
   it("même clé réutilisée pour une autre demande : 409", async () => {
     expect((await poster()).status).toBe(200);

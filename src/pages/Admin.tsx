@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarDays, Euro, Leaf, LogOut, AlertTriangle } from "l
 import { appeler, messageErreur } from "@/lib/api";
 import AdminTarifs from "@/components/admin/AdminTarifs";
 import AdminCreneaux from "@/components/admin/AdminCreneaux";
+import AdminDecouvertes from "@/components/admin/AdminDecouvertes";
 import { boutonCss, champCss, type Session } from "@/components/admin/commun";
 
 type Onglet = "rdv" | "tarifs";
@@ -157,6 +158,7 @@ export default function Admin() {
             {onglet === "rdv" ? (
               <div role="tabpanel" id="panneau-rdv" aria-labelledby="onglet-rdv">
                 <AdminCreneaux session={session} onSessionExpiree={sessionExpiree} />
+                <AdminDecouvertes onSessionExpiree={sessionExpiree} />
               </div>
             ) : (
               <div role="tabpanel" id="panneau-tarifs" aria-labelledby="onglet-tarifs">

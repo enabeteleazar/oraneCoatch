@@ -3,6 +3,7 @@ import { json } from "../_lib/http.js";
 import { exigerAdmin } from "../_lib/auth.js";
 import { modeStockage } from "../_lib/store.js";
 import { agendaConfigure, evenementDuCreneau, supprimerEvenement } from "../_lib/google.js";
+import { annulerDecouverte } from "../_lib/decouverte.js";
 import { envoyerEmail } from "../_lib/email.js";
 import { emailAnnulation } from "../_lib/emails-rdv.js";
 import { libererVerrou, lireCreneau } from "../_lib/rdv-store.js";
@@ -20,14 +21,23 @@ export async function DELETE(request: Request) {
     const evenement = await evenementDuCreneau(id);
     if (!evenement) return json({ erreur: "Aucun rendez-vous sur ce créneau." }, { status: 404 });
 
+    const creneau = await lireCreneau(id, true);
     await supprimerEvenement(evenement.id);
     await libererVerrou(id);
 
+    // Découverte annulée avant d'avoir lieu : la personne peut en réserver une autre.
+    // (Une découverte déjà passée reste comptée, voir annulerDecouverte.)
+    let decouverteLiberee = false;
+    try {
+      decouverteLiberee = await annulerDecouverte(id, evenement.id);
+    } catch (erreur) {
+      console.error("Libération de la découverte impossible", erreur);
+    }
+
     // Prévenir la personne par e-mail n'est possible que si un service d'envoi (Resend) est configuré.
-    const creneau = await lireCreneau(id, true);
     const emailEnvoye =
       creneau && evenement.client?.email ? await envoyerEmail({ ...emailAnnulation(creneau, evenement.client), a: evenement.client.email }) : false;
-    return json({ ok: true, agendaSupprime: true, emailEnvoye });
+    return json({ ok: true, agendaSupprime: true, emailEnvoye, decouverteLiberee });
   } catch (erreur) {
     console.error("Annulation impossible", erreur);
     return json({ erreur: "L'annulation a échoué (Google Agenda injoignable ?). Réessayez dans un instant." }, { status: 502 });

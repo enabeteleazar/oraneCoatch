@@ -45,7 +45,9 @@ export default function RendezVous() {
   const creneaux = data?.creneaux;
   const reservationDisponible = data?.reservationDisponible !== false;
 
-  const [filtre, setFiltre] = useState<TypeCreneau | "tous">("tous");
+  const [filtre, setFiltre] = useState<TypeCreneau | "tous">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("type") === "seance" ? "seance" : "tous",
+  );
   const [joursVisibles, setJoursVisibles] = useState(JOURS_AFFICHES);
   const [choix, setChoix] = useState<string | null>(null);
   const [nom, setNom] = useState("");
@@ -56,6 +58,7 @@ export default function RendezVous() {
   const [piege, setPiege] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [decouverteDejaUtilisee, setDecouverteDejaUtilisee] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   // Clé d'idempotence d'une soumission : conservée entre les réessais pour le même
   // créneau, régénérée si le créneau change. Un double envoi ne crée qu'un rendez-vous.
@@ -115,6 +118,7 @@ export default function RendezVous() {
     }
     setEnvoi(true);
     setErreur("");
+    setDecouverteDejaUtilisee(false);
     if (cleIdempotence.current?.creneauId !== creneauChoisi.id) {
       cleIdempotence.current = { creneauId: creneauChoisi.id, cle: crypto.randomUUID() };
     }
@@ -157,6 +161,10 @@ export default function RendezVous() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       setErreur(messageErreur(r, `La réservation a échoué. Réessayez ou appelez le ${TELEPHONE_CONTACT}.`));
+      if (r.data?.code === "decouverte_deja_utilisee") {
+        setDecouverteDejaUtilisee(true);
+        setChoix(null);
+      }
       // « en_cours » : même demande déjà en enregistrement, on garde le créneau et la clé pour réessayer.
       if ((r.status === 409 && r.data?.code !== "en_cours") || r.status === 404) {
         setChoix(null);
@@ -401,7 +409,25 @@ export default function RendezVous() {
                   </span>
                 </label>
 
-                {erreur && <p role="alert" className="mt-4 text-sm leading-[1.7] text-destructive">{erreur}</p>}
+                {erreur && (
+                  <div role="alert" className="mt-4 text-sm leading-[1.7] text-destructive">
+                    <p>{erreur}</p>
+                    {decouverteDejaUtilisee && (
+                      <Link
+                        href="/rendez-vous?type=seance"
+                        onClick={() => {
+                          setFiltre("seance");
+                          setChoix(null);
+                          setErreur("");
+                          setDecouverteDejaUtilisee(false);
+                        }}
+                        className="mt-2 inline-flex font-medium text-primary underline underline-offset-4"
+                      >
+                        Réserver une séance individuelle
+                      </Link>
+                    )}
+                  </div>
+                )}
 
                 <button type="submit" disabled={envoi || !creneauChoisi} className={`${bouton} mt-6 w-full`}>
                   {envoi ? "Réservation…" : "Confirmer le rendez-vous"}

@@ -3,7 +3,15 @@ import "./_lib/config.js";
 import { json, lireJson } from "./_lib/http.js";
 import { origineValide } from "./_lib/auth.js";
 import { reponseLimite } from "./_lib/rate-limit.js";
-import { agendaConfigure, chevauche, creerEvenement, evenementDuCreneau, occupations } from "./_lib/google.js";
+import { agendaConfigure, chevauche, creerEvenement, evenementDuCreneau, evenements, occupations, supprimerEvenement } from "./_lib/google.js";
+import {
+  LIEN_SEANCE_INDIVIDUELLE,
+  MESSAGE_DECOUVERTE_DEJA_UTILISEE,
+  decouverteDejaUtilisee,
+  enregistrerDecouverte,
+  synchroDecouvertesFaite,
+  synchroniserDecouvertes,
+} from "./_lib/decouverte.js";
 import { adresseNotification, emailConfigure, envoyerEmail } from "./_lib/email.js";
 import { emailConfirmation, emailNotification } from "./_lib/emails-rdv.js";
 import { alerter } from "./_lib/notifier.js";
@@ -96,6 +104,36 @@ export async function POST(request: Request) {
     return null;
   };
 
+  const reponseDecouverteDejaUtilisee = () =>
+    json(
+      { erreur: MESSAGE_DECOUVERTE_DEJA_UTILISEE, code: "decouverte_deja_utilisee", lienSeanceIndividuelle: LIEN_SEANCE_INDIVIDUELLE },
+      { status: 409 },
+    );
+
+  // Découverte offerte : une seule fois par personne. L'enregistrement en base
+  // (index uniques e-mail/téléphone normalisés) fait foi, même en cas de
+  // réservations simultanées sur deux créneaux différents.
+  const enregistrerSiDecouverte = async (entree: {
+    type: string;
+    creneauId: string;
+    evenementId: string;
+    debut: string;
+    fin: string;
+  }): Promise<boolean> => {
+    if (entree.type !== "decouverte") return true;
+    const enregistree = await enregistrerDecouverte({
+      nom: demande.nom,
+      email: demande.email,
+      telephone: demande.telephone,
+      creneauId: entree.creneauId,
+      evenementId: entree.evenementId,
+      cleIdempotence: cle,
+      debut: entree.debut,
+      fin: entree.fin,
+    });
+    return enregistree !== null;
+  };
+
   let reprise = false;
   let confirmee = false;
   try {
@@ -105,9 +143,31 @@ export async function POST(request: Request) {
         if (existante.empreinte !== empreinte) {
           return json({ erreur: "Demande déjà utilisée pour un autre rendez-vous.", code: "cle_reutilisee" }, { status: 409 });
         }
-        if (existante.statut === "confirmee") return reponseDeja(existante);
+        if (existante.statut === "confirmee") {
+          // Réservation confirmée avant la mise en place du registre : on l'y inscrit.
+          await enregistrerSiDecouverte({
+            type: existante.type,
+            creneauId: existante.creneauId,
+            evenementId: existante.eventId ?? idEvenement,
+            debut: existante.debut,
+            fin: existante.fin,
+          }).catch((erreur) => console.error("Inscription de la découverte au registre impossible", erreur));
+          return reponseDeja(existante);
+        }
         const ev = await evenementDejaCree();
         if (ev) {
+          const ok = await enregistrerSiDecouverte({
+            type: existante.type,
+            creneauId: existante.creneauId,
+            evenementId: ev.id,
+            debut: existante.debut,
+            fin: existante.fin,
+          });
+          if (!ok) {
+            await supprimerEvenement(ev.id).catch(() => undefined);
+            await marquerDemande(cle, "echouee").catch(() => undefined);
+            return reponseDecouverteDejaUtilisee();
+          }
           await marquerDemande(cle, "confirmee", ev.id);
           return reponseDeja(existante);
         }
@@ -143,6 +203,19 @@ export async function POST(request: Request) {
       return json({ erreur: `Ce créneau est trop proche pour être réservé en ligne : ${APPELER}.` }, { status: 409 });
     }
 
+    if (creneau.type === "decouverte") {
+      // Import unique des découvertes déjà réservées avant le registre.
+      if (!(await synchroDecouvertesFaite())) {
+        const debutSynchro = new Date(Date.now() - 3 * 365 * 86_400_000).toISOString();
+        const finSynchro = new Date(Date.now() + 180 * 86_400_000).toISOString();
+        await synchroniserDecouvertes(await evenements(debutSynchro, finSynchro));
+      }
+      if (await decouverteDejaUtilisee(demande.email, demande.telephone, cle)) {
+        if (reprise) await marquerDemande(cle, "echouee").catch(() => undefined);
+        return reponseDecouverteDejaUtilisee();
+      }
+    }
+
     if (!reprise) {
       const reclamee = await reclamerDemande({
         cle,
@@ -170,6 +243,7 @@ export async function POST(request: Request) {
     }
 
     const client = { nom: demande.nom, telephone: demande.telephone, email: demande.email, message: demande.message };
+    let evenementConfirmeId: string | null = null;
 
     try {
       // Google Agenda fait foi : si un événement occupe déjà ce créneau, il n'est plus disponible
@@ -182,8 +256,7 @@ export async function POST(request: Request) {
           await marquerDemande(cle, "echouee").catch(() => undefined);
           return json({ erreur: "Ce créneau n'est plus disponible. Choisissez-en un autre." }, { status: 409 });
         }
-        await marquerDemande(cle, "confirmee", ev.id);
-        confirmee = true;
+        evenementConfirmeId = ev.id;
       } else {
         const cree = await creerEvenement({
           titre: `ORANE : ${demande.nom} (${LIBELLE_TYPE[creneau.type]})`,
@@ -202,10 +275,7 @@ export async function POST(request: Request) {
           idEvenement,
           cleIdempotence: cle,
         });
-        // Confirmée en base avant les e-mails : un réessai rejoue cette confirmation
-        // sans recréer d'événement ni renvoyer d'e-mails.
-        await marquerDemande(cle, "confirmee", cree.id);
-        confirmee = true;
+        evenementConfirmeId = cree.id;
       }
     } catch (erreur) {
       // Google a pu créer l'événement puis perdre la réponse : on vérifie avant d'échouer.
@@ -216,9 +286,35 @@ export async function POST(request: Request) {
         await marquerDemande(cle, "echouee").catch(() => undefined);
         return json({ erreur: `La réservation n'a pas pu être enregistrée : ${APPELER}.` }, { status: 502 });
       }
-      await marquerDemande(cle, "confirmee", ev.id);
-      confirmee = true;
+      evenementConfirmeId = ev.id;
     }
+
+    if (!evenementConfirmeId) throw new Error("Événement Google introuvable après réservation");
+
+    // Découverte : inscription au registre avant confirmation. Si une autre
+    // réservation simultanée a gagné la course, on supprime cet événement et
+    // on bloque avec le message prévu. Les séances individuelles payantes
+    // ne sont jamais concernées.
+    const decouverteOk = await enregistrerSiDecouverte({
+      type: creneau.type,
+      creneauId: creneau.id,
+      evenementId: evenementConfirmeId,
+      debut: creneau.debut,
+      fin: creneau.fin,
+    });
+    if (!decouverteOk) {
+      await supprimerEvenement(evenementConfirmeId).catch((erreur) =>
+        console.error("Suppression de la découverte en doublon impossible", erreur),
+      );
+      await libererVerrou(creneau.id);
+      await marquerDemande(cle, "echouee").catch(() => undefined);
+      return reponseDecouverteDejaUtilisee();
+    }
+
+    // Confirmée en base avant les e-mails : un réessai rejoue cette confirmation
+    // sans recréer d'événement ni renvoyer d'e-mails.
+    await marquerDemande(cle, "confirmee", evenementConfirmeId);
+    confirmee = true;
     // Le verrou n'est pas libéré : il expire seul (60 s), le temps que l'événement soit visible partout.
 
     // E-mails optionnels (Resend). Si ORANE n'a pas pu être prévenue par e-mail ici (`notificationEnvoyee: false`),

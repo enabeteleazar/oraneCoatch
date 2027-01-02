@@ -49,6 +49,34 @@ const SCHEMA = [
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now()
   )`,
+    // Séance découverte offerte : une seule fois par personne (e-mail ou téléphone normalisés).
+  // Index uniques partiels : seules les découvertes confirmées bloquent ; annulée ou
+  // retirée manuellement depuis l'admin, la personne est libérée.
+  `CREATE TABLE IF NOT EXISTS discovery_bookings (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    email_normalized text NOT NULL,
+    phone_normalized text NOT NULL,
+    client_name      text NOT NULL,
+    client_email     text NOT NULL,
+    client_phone     text NOT NULL,
+    slot_id          uuid NOT NULL,
+    google_event_id  text,
+    idempotency_key  text,
+    starts_at        timestamptz NOT NULL,
+    ends_at          timestamptz NOT NULL,
+    status           text NOT NULL CHECK (status IN ('confirmee', 'annulee', 'retiree')),
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discovery_bookings_email_unique
+     ON discovery_bookings (email_normalized) WHERE status = 'confirmee'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discovery_bookings_phone_unique
+     ON discovery_bookings (phone_normalized) WHERE status = 'confirmee'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discovery_bookings_event_unique
+     ON discovery_bookings (google_event_id) WHERE google_event_id IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discovery_bookings_idempotency_unique
+     ON discovery_bookings (idempotency_key) WHERE idempotency_key IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS discovery_bookings_starts_at_idx ON discovery_bookings (starts_at)`,
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key        text PRIMARY KEY,
     count      integer NOT NULL,

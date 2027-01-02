@@ -73,6 +73,8 @@ export async function supprimerCreneau(id: string): Promise<boolean> {
 export async function purgerAnciensCreneaux(): Promise<void> {
   await requete(`DELETE FROM booking_slots WHERE ends_at < now() - interval '7 days'`);
   await requete(`DELETE FROM booking_requests WHERE created_at < now() - interval '180 days'`);
+  // Registre des découvertes : conservé 5 ans après la séance (voir politique de confidentialité).
+  await requete(`DELETE FROM discovery_bookings WHERE starts_at < now() - interval '5 years'`);
 }
 
 /**

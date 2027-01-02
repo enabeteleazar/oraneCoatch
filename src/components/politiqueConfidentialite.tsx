@@ -22,7 +22,7 @@ const infos = {
   dureeReservation: "3 ans après le dernier échange (demande sans suite) ou 5 ans après la dernière séance",
   dureeMessages: "3 ans après le dernier échange",
   dureeSuivi: "5 ans après la dernière séance (délai légal de prescription)",
-  miseAJour: "30 décembre 2026",
+  miseAJour: "2 janvier 2027",
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -113,7 +113,9 @@ export default function PolitiqueConfidentialite() {
                 <li>
                   <strong className={strong}>Réservation en ligne.</strong> Lorsque vous réservez un créneau sur ce
                   site : nom, téléphone, adresse e-mail, message facultatif et créneau choisi. Finalité : enregistrer
-                  votre rendez-vous dans l'agenda de l'exploitant et le prévenir. Base légale : mesures
+                  votre rendez-vous dans l'agenda de l'exploitant et le prévenir. Pour la séance découverte offerte,
+                  votre nom, votre e-mail et votre téléphone sont aussi conservés dans un registre afin de vérifier
+                  qu'elle n'est réservée qu'une seule fois par personne. Base légale : mesures
                   précontractuelles prises à votre demande.
                 </li>
                 <li>
@@ -162,8 +164,8 @@ export default function PolitiqueConfidentialite() {
               <p>
                 Le fonctionnement du site s'appuie sur des prestataires techniques qui traitent des données pour le
                 compte de l'exploitant : Google (Google Agenda, où sont enregistrés les rendez-vous), Neon (base de
-                données des créneaux proposés et des tarifs : aucune donnée personnelle de visiteur n'y est
-                enregistrée), Formspree (réception du formulaire de contact et des notifications de rendez-vous par
+                données des créneaux proposés, des tarifs et du registre des séances découverte déjà utilisées :
+                nom, e-mail et téléphone des personnes ayant réservé une découverte), Formspree (réception du formulaire de contact et des notifications de rendez-vous par
                 e-mail) et Resend (envoi des e-mails de confirmation). Pour prévenir l'exploitant d'une nouvelle réservation, un message ne contenant que la date, l'heure et
                 le type de séance (aucune coordonnée) peut être envoyé via WhatsApp (Meta) ou ntfy. Si vous cliquez sur
                 le bouton WhatsApp, votre échange est ensuite soumis aux conditions de WhatsApp. Certains de ces
@@ -176,6 +178,7 @@ export default function PolitiqueConfidentialite() {
               <ul className="list-disc space-y-2 pl-5">
                 <li><strong className={strong}>Demande de contact sans suite :</strong> 3 ans après le dernier échange.</li>
                 <li><strong className={strong}>Réservation en ligne :</strong> l'événement inscrit à l'agenda de l'exploitant est conservé {infos.dureeReservation}.</li>
+                <li><strong className={strong}>Registre des séances découverte :</strong> nom, e-mail et téléphone sont conservés 5 ans après la séance découverte, puis supprimés.</li>
                 <li><strong className={strong}>Messages reçus par le formulaire de contact :</strong> {infos.dureeMessages}.</li>
                 <li><strong className={strong}>Données de suivi d'accompagnement :</strong> pendant la durée de l'accompagnement, puis {infos.dureeSuivi}.</li>
                 <li><strong className={strong}>Pièces comptables (factures) :</strong> 10 ans, conformément à la loi.</li>

@@ -152,6 +152,7 @@ export default function AdminCreneaux({ session, onSessionExpiree }: { session: 
       setMessage({ type: "erreur", texte: messageErreur(r, "L'annulation a échoué.") });
     }
     await charger();
+    window.dispatchEvent(new Event("orane:decouvertes-a-recharger"));
   }
 
   // regroupement par jour (heure de Paris)
