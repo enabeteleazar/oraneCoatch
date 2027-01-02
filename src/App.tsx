@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Admin from "@/pages/Admin";
 import RendezVous from "@/pages/RendezVous";
+import Paiement from "@/pages/Paiement";
 import MentionLegale from "@/components/mentionLegale";
 import PolitiqueConfidentialite from "@/components/politiqueConfidentialite";
 
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/mentions-legales" component={MentionLegale} />
       <Route path="/politique-de-confidentialite" component={PolitiqueConfidentialite} />
       <Route path="/rendez-vous" component={RendezVous} />
+      <Route path="/paiement" component={Paiement} />
       <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarCheck, CalendarPlus, CalendarX, Check, Leaf, Phone } from "lucide-react";
-import { LIBELLE_TYPE, TELEPHONE_CONTACT, cleJour, formaterHeure, formaterJour, type Creneau, type TypeCreneau } from "../../shared/rdv";
+import { LIBELLE_MODE, LIBELLE_TYPE, TELEPHONE_CONTACT, cleJour, formaterHeure, formaterJour, type Creneau, type ModeSeance, type TypeCreneau } from "../../shared/rdv";
+import { CONDITIONS_ANNULATION, TEXTE_PAIEMENT_VISIO } from "../../shared/paiement";
 import { appeler, messageErreur } from "@/lib/api";
 import { envoyerFormspree, formspreeConfigure, whatsappUrl } from "@/lib/contact";
 import { creerIcs } from "../../shared/ics";
@@ -14,13 +15,20 @@ const JOURS_AFFICHES = 8;
 
 type Confirmation = { jour: string; heure: string; type: TypeCreneau; debut: string; fin: string; emailEnvoye: boolean; prevenu: boolean; email: string };
 
-type ReponseCreneaux = { creneaux: Creneau[]; reservationDisponible: boolean; confirmationEmail?: boolean };
+type ReponseCreneaux = {
+  creneaux: Creneau[];
+  reservationDisponible: boolean;
+  confirmationEmail?: boolean;
+  paiementVisioActif?: boolean;
+};
+type AttentePaiement = { jour: string; heure: string; montant: string; lien: string; echeance: string; smsEnvoye: boolean; emailEnvoye: boolean };
 
 async function chargerCreneaux(): Promise<ReponseCreneaux> {
   const r = await appeler("rdv");
   if (r.status === 404) return { creneaux: [], reservationDisponible: false }; // pas d'API (hébergement statique)
   if (!r.ok) throw new Error(messageErreur(r, "Créneaux indisponibles"));
-  return { creneaux: (r.data?.creneaux as Creneau[]) ?? [], reservationDisponible: r.data?.reservationDisponible !== false, confirmationEmail: r.data?.confirmationEmail === true };
+  const pv = r.data?.paiementVisio as { actif?: boolean } | undefined;
+  return { creneaux: (r.data?.creneaux as Creneau[]) ?? [], reservationDisponible: r.data?.reservationDisponible !== false, confirmationEmail: r.data?.confirmationEmail === true, paiementVisioActif: pv?.actif === true };
 }
 
 const champ =
@@ -60,9 +68,11 @@ export default function RendezVous() {
   const [erreur, setErreur] = useState("");
   const [decouverteDejaUtilisee, setDecouverteDejaUtilisee] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [mode, setMode] = useState<ModeSeance>("visio");
+  const [attentePaiement, setAttentePaiement] = useState<AttentePaiement | null>(null);
   // Clé d'idempotence d'une soumission : conservée entre les réessais pour le même
   // créneau, régénérée si le créneau change. Un double envoi ne crée qu'un rendez-vous.
-  const cleIdempotence = useRef<{ creneauId: string; cle: string } | null>(null);
+  const cleIdempotence = useRef<{ creneauId: string; mode: ModeSeance; cle: string } | null>(null);
 
   useEffect(() => {
     const ancienTitre = document.title;
@@ -119,13 +129,14 @@ export default function RendezVous() {
     setEnvoi(true);
     setErreur("");
     setDecouverteDejaUtilisee(false);
-    if (cleIdempotence.current?.creneauId !== creneauChoisi.id) {
-      cleIdempotence.current = { creneauId: creneauChoisi.id, cle: crypto.randomUUID() };
+    if (cleIdempotence.current?.creneauId !== creneauChoisi.id || cleIdempotence.current?.mode !== mode) {
+      cleIdempotence.current = { creneauId: creneauChoisi.id, mode, cle: crypto.randomUUID() };
     }
     const r = await appeler("rdv", {
       method: "POST",
       body: JSON.stringify({
         creneauId: creneauChoisi.id,
+        ...(creneauChoisi.type === "seance" ? { mode } : {}),
         nom,
         telephone,
         email,
@@ -137,7 +148,12 @@ export default function RendezVous() {
     });
     setEnvoi(false);
 
-    if (r.ok && r.data?.rdv) {
+    if (r.ok && r.data?.enAttentePaiement && r.data?.paiement && r.data?.rdv) {
+      const rdv = r.data.rdv as { jour: string; heure: string };
+      const paiement = r.data.paiement as { montant: string; lien: string; echeance: string; smsEnvoye: boolean };
+      setAttentePaiement({ jour: rdv.jour, heure: rdv.heure, montant: paiement.montant, lien: paiement.lien, echeance: paiement.echeance, smsEnvoye: paiement.smsEnvoye, emailEnvoye: r.data.emailEnvoye === true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (r.ok && r.data?.rdv) {
       const rdv = r.data.rdv as { jour: string; heure: string; type: TypeCreneau; debut: string; fin: string };
       const emailEnvoye = r.data.emailEnvoye === true;
 
@@ -191,6 +207,43 @@ export default function RendezVous() {
       </div>
     </header>
   );
+
+  if (attentePaiement) {
+    return (
+      <div className="site-shell min-h-[100dvh] bg-background text-foreground">
+        {entete}
+        <main className="bg-[#f7f4ec] py-16 md:py-24">
+          <div className="mx-auto max-w-[640px] px-6 text-center md:px-10">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <CalendarCheck size={30} strokeWidth={1.4} aria-hidden="true" />
+            </span>
+            <h1 className="display-serif mt-6 text-5xl leading-[1.02] md:text-6xl" role="status">
+              Plus qu'une étape : <span className="italic text-primary">le paiement.</span>
+            </h1>
+            <div className="mx-auto mt-8 max-w-[420px] rounded-2xl border border-primary/20 bg-[#f1eee3] p-6">
+              <p className="text-sm text-muted-foreground">Séance individuelle en visioconférence</p>
+              <p className="display-serif mt-1 text-3xl">{attentePaiement.jour}</p>
+              <p className="mt-1 text-xl font-medium text-primary">{attentePaiement.heure}</p>
+              <p className="mt-3 text-sm">{attentePaiement.montant} à régler avant le {attentePaiement.echeance}</p>
+            </div>
+            <p className="mx-auto mt-7 max-w-[500px] text-base leading-[1.9] text-foreground/75">
+              {attentePaiement.smsEnvoye
+                ? "Un lien de paiement sécurisé vient de vous être envoyé par SMS"
+                : "Voici votre lien de paiement sécurisé"}
+              {attentePaiement.emailEnvoye ? ", et par e-mail" : ""}. Le rendez-vous ne sera confirmé qu'après réception
+              du paiement ; sans paiement dans le délai, le créneau sera libéré. Le lien de visioconférence vous sera
+              envoyé après confirmation.
+            </p>
+            <a href={attentePaiement.lien} className={`${bouton} mt-8`}>Payer ma séance ({attentePaiement.montant})</a>
+            <p className="mx-auto mt-7 max-w-[500px] text-sm leading-[1.8] text-foreground/65">{CONDITIONS_ANNULATION}</p>
+            <p className="mt-4 text-sm leading-[1.8] text-foreground/65">
+              Une question ? Appelez le <a href={telHref} className="text-primary underline underline-offset-4">{TELEPHONE_CONTACT}</a>.
+            </p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (confirmation) {
     return (
@@ -366,6 +419,38 @@ export default function RendezVous() {
                   )}
                 </div>
 
+                {creneauChoisi?.type === "seance" && (
+                  <fieldset className="mb-5">
+                    <legend className="text-sm font-medium">Comment se déroule la séance ?</legend>
+                    <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Mode de séance">
+                      {(["visio", "domicile"] as ModeSeance[]).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          aria-pressed={mode === m}
+                          onClick={() => setMode(m)}
+                          className={`min-h-[48px] rounded-xl border px-3 py-2 text-sm transition-colors ${
+                            mode === m ? "border-primary bg-primary text-primary-foreground" : "border-primary/30 text-primary hover:bg-primary/10"
+                          }`}
+                        >
+                          {LIBELLE_MODE[m]}
+                        </button>
+                      ))}
+                    </div>
+                    {mode === "visio" && data?.paiementVisioActif && (
+                      <p className="mt-3 text-sm leading-[1.75] text-foreground/75">
+                        {TEXTE_PAIEMENT_VISIO}
+                        <span className="mt-2 block">{CONDITIONS_ANNULATION}</span>
+                      </p>
+                    )}
+                    {mode === "domicile" && (
+                      <p className="mt-3 text-sm leading-[1.75] text-foreground/75">
+                        Séance à domicile : règlement le jour même (carte, espèces ou virement), supplément déplacement selon tarif.
+                      </p>
+                    )}
+                  </fieldset>
+                )}
+
                 <label htmlFor="nom" className="block text-sm font-medium">Nom et prénom</label>
                 <input id="nom" name="nom" autoComplete="name" required minLength={2} maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} className={`${champ} mt-1.5`} />
 
@@ -430,7 +515,7 @@ export default function RendezVous() {
                 )}
 
                 <button type="submit" disabled={envoi || !creneauChoisi} className={`${bouton} mt-6 w-full`}>
-                  {envoi ? "Réservation…" : "Confirmer le rendez-vous"}
+                  {envoi ? "Réservation…" : creneauChoisi?.type === "seance" && mode === "visio" && data?.paiementVisioActif ? "Recevoir le lien de paiement" : "Confirmer le rendez-vous"}
                 </button>
                 <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Phone size={13} aria-hidden="true" /> Une question ? <a href={telHref} className="text-primary underline underline-offset-4">{TELEPHONE_CONTACT}</a>

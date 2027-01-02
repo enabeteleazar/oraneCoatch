@@ -114,3 +114,83 @@ export function emailAnnulation(c: Creneau, r: Client): Omit<EmailEntree, "a" | 
   };
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Paiement visio Monetico                                             */
+/* ------------------------------------------------------------------ */
+
+import { CONDITIONS_ANNULATION } from "../../shared/paiement.js";
+
+/** E-mail avec le lien de paiement (en plus du SMS) : rendez-vous pas encore confirmé. */
+export function emailLienPaiement(
+  c: Creneau,
+  r: Client,
+  lien: string,
+  montant: string,
+  echeance: string,
+): Omit<EmailEntree, "a" | "repondreA"> {
+  const texte = [
+    `Bonjour ${r.nom},`,
+    "",
+    `Votre demande de séance en visioconférence du ${quand(c)} est bien reçue.`,
+    `Pour confirmer le rendez-vous, réglez ${montant} avant le ${echeance} via ce lien de paiement sécurisé :`,
+    lien,
+    "",
+    "Sans paiement dans ce délai, le créneau sera libéré. Le lien de visioconférence vous sera envoyé après confirmation du paiement.",
+    "",
+    CONDITIONS_ANNULATION,
+    "",
+    "ORANE",
+  ].join("\n");
+  const html = habillage(
+    "Plus qu'une étape : le paiement",
+    `<p style="margin:0 0 16px;line-height:1.6">Bonjour ${echapper(r.nom)},<br>votre demande de séance en visioconférence du <strong>${echapper(quand(c))}</strong> est bien reçue.</p>
+<p style="margin:0 0 16px;line-height:1.6">Pour confirmer le rendez-vous, réglez <strong>${echapper(montant)}</strong> avant le <strong>${echapper(echeance)}</strong> :</p>
+<p style="margin:0 0 16px"><a href="${echapper(lien)}" style="display:inline-block;background:#5c6b4c;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px">Payer ma séance</a></p>
+<p style="margin:0 0 16px;line-height:1.6;font-size:14px">Sans paiement dans ce délai, le créneau sera libéré. Le lien de visioconférence vous sera envoyé après confirmation du paiement.</p>
+<p style="margin:0;line-height:1.6;font-size:14px">${echapper(CONDITIONS_ANNULATION)}</p>`,
+  );
+  return { sujet: `Paiement de votre séance en visioconférence du ${minuscule(formaterJourComplet(c.debut))}`, texte, html };
+}
+
+/** Confirmation après paiement reçu, avec le lien de visioconférence s'il est configuré. */
+export function emailConfirmationVisioPayee(
+  c: Creneau,
+  r: Client,
+  montant: string,
+  lienVisio: string | null,
+): Omit<EmailEntree, "a" | "repondreA"> {
+  const base = emailConfirmation(c, r, null);
+  const lignes = [
+    `Paiement reçu : ${montant}. Votre rendez-vous en visioconférence est confirmé.`,
+    ...(lienVisio ? [`Lien de visioconférence : ${lienVisio}`] : ["Le lien de visioconférence vous sera envoyé avant la séance."]),
+    "",
+    CONDITIONS_ANNULATION,
+  ];
+  return {
+    sujet: base.sujet,
+    texte: `${base.texte}\n\n${lignes.join("\n")}`,
+    html: base.html.replace(
+      "</div>",
+      `<p style="margin:20px 0 0;line-height:1.6;font-size:14px">${lignes.map((l) => echapper(l)).join("<br>")}</p></div>`,
+    ),
+    ...(base.pieceJointe ? { pieceJointe: base.pieceJointe } : {}),
+  };
+}
+
+/** Sans paiement dans le délai : créneau libéré, cliente prévenue. */
+export function emailPaiementExpire(c: Creneau, r: Client): Omit<EmailEntree, "a" | "repondreA"> {
+  const texte = [
+    `Bonjour ${r.nom},`,
+    "",
+    `Le paiement de votre séance en visioconférence du ${quand(c)} n'a pas été reçu dans le délai imparti : le créneau a été libéré et le rendez-vous n'est pas confirmé.`,
+    `Vous pouvez reprendre rendez-vous sur le site ou appeler le ${TELEPHONE_CONTACT}.`,
+    "",
+    "ORANE",
+  ].join("\n");
+  const html = habillage(
+    "Créneau libéré faute de paiement",
+    `<p style="margin:0;line-height:1.6">Bonjour ${echapper(r.nom)},<br>le paiement de votre séance en visioconférence du <strong>${echapper(quand(c))}</strong> n'a pas été reçu dans le délai imparti : le créneau a été libéré et le rendez-vous n'est pas confirmé.<br><br>Vous pouvez reprendre rendez-vous sur le site ou appeler le <strong>${TELEPHONE_CONTACT}</strong>.</p>`,
+  );
+  return { sujet: `Votre créneau du ${minuscule(formaterJourComplet(c.debut))} a été libéré`, texte, html };
+}

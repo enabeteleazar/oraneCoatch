@@ -77,3 +77,36 @@ CREATE TABLE IF NOT EXISTS booking_requests (
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
+
+-- Paiement d'avance des séances en visioconférence (Monetico CIC).
+-- Une demande en attente bloque le créneau jusqu'à son échéance (24 h) ;
+-- sans paiement, elle expire et le créneau est libéré. Jeton du lien en
+-- empreinte SHA-256 seulement, aucun secret bancaire en base.
+CREATE TABLE IF NOT EXISTS payment_requests (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  reference        text NOT NULL UNIQUE,
+  slot_id          uuid NOT NULL,
+  idempotency_key  text NOT NULL UNIQUE,
+  token_hash       text NOT NULL,
+  client_name      text NOT NULL,
+  client_email     text NOT NULL,
+  client_phone     text NOT NULL,
+  client_message   text NOT NULL DEFAULT '',
+  amount_cents     integer NOT NULL CHECK (amount_cents > 0),
+  currency         text NOT NULL DEFAULT 'EUR',
+  status           text NOT NULL CHECK (status IN ('en_attente', 'paye', 'expire', 'annule', 'paye_a_rembourser')),
+  starts_at        timestamptz NOT NULL,
+  ends_at          timestamptz NOT NULL,
+  expires_at       timestamptz NOT NULL,
+  sms_sent         boolean NOT NULL DEFAULT false,
+  google_event_id  text,
+  monetico_code_retour text,
+  monetico_numauto text,
+  paid_at          timestamptz,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS payment_requests_slot_pending_unique
+  ON payment_requests (slot_id) WHERE status = 'en_attente';
+CREATE INDEX IF NOT EXISTS payment_requests_expires_at_idx
+  ON payment_requests (expires_at) WHERE status = 'en_attente';

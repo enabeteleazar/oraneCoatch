@@ -13,7 +13,7 @@ import {
   synchroniserDecouvertes,
 } from "./_lib/decouverte.js";
 import { adresseNotification, emailConfigure, envoyerEmail } from "./_lib/email.js";
-import { emailConfirmation, emailNotification } from "./_lib/emails-rdv.js";
+import { emailConfirmation, emailLienPaiement, emailNotification } from "./_lib/emails-rdv.js";
 import { alerter } from "./_lib/notifier.js";
 import { lireTarifs, modeStockage } from "./_lib/store.js";
 import { TARIFS_PAR_DEFAUT } from "../shared/tarifs.js";
@@ -29,6 +29,21 @@ import {
   type DemandeEnregistree,
 } from "./_lib/rdv-store.js";
 import { createHash, randomUUID } from "node:crypto";
+import { ANNULATION_GRATUITE_HEURES, DELAI_PAIEMENT_HEURES, echeancePaiement } from "../shared/paiement.js";
+import { formaterPrix } from "../shared/tarifs.js";
+import { paiementVisioActif } from "./_lib/monetico.js";
+import { envoyerSms } from "./_lib/sms.js";
+import {
+  creerDemandePaiement,
+  creneauxBloquesPaiement,
+  demandeParCle,
+  marquerSmsEnvoye,
+  nouvelleReference,
+  nouveauJeton,
+  paiementEnAttentePourCreneau,
+  renouvelerJeton,
+} from "./_lib/paiement-store.js";
+import { traiterExpirationsPaiement } from "./_lib/paiement-service.js";
 
 const MAX_DEMANDES_PAR_HEURE = 8;
 const MAX_LECTURES_PAR_10_MIN = 60;
@@ -39,7 +54,15 @@ const APPELER = `appelez le ${TELEPHONE_CONTACT}`;
 /** Public : créneaux libres. Un créneau est occupé dès qu'un événement Google Agenda chevauche son horaire. */
 export async function GET(request: Request) {
   // `confirmationEmail` : la page ne promet un e-mail que si le serveur peut réellement en envoyer.
-  const base = { delaiMinHeures: DELAI_MIN_RESERVATION_HEURES, confirmationEmail: emailConfigure() };
+  const base = {
+    delaiMinHeures: DELAI_MIN_RESERVATION_HEURES,
+    confirmationEmail: emailConfigure(),
+    paiementVisio: {
+      actif: paiementVisioActif(),
+      delaiHeures: DELAI_PAIEMENT_HEURES,
+      annulationHeures: ANNULATION_GRATUITE_HEURES,
+    },
+  };
   if (modeStockage() === "aucune" || !agendaConfigure()) return json({ creneaux: [], reservationDisponible: false, ...base });
   const limite = await reponseLimite(request, "rdv-lecture", MAX_LECTURES_PAR_10_MIN, 600);
   if (limite) return limite;
@@ -51,7 +74,11 @@ export async function GET(request: Request) {
     if (creneaux.length === 0) return json({ creneaux: [], reservationDisponible: true, ...base });
 
     const premier = creneaux[0]; const dernier = creneaux[creneaux.length - 1]; if (!premier || !dernier) return json({ creneaux: [], reservationDisponible: true, ...base }); const occupees = await occupations(premier.debut, dernier.fin);
-    const libres = creneaux.filter((c) => !occupees.some((o) => chevauche(o, c.debut, c.fin))).slice(0, 300);
+    await traiterExpirationsPaiement().catch(() => 0);
+    const bloques = await creneauxBloquesPaiement().catch(() => new Set<string>());
+    const libres = creneaux
+      .filter((c) => !bloques.has(c.id) && !occupees.some((o) => chevauche(o, c.debut, c.fin)))
+      .slice(0, 300);
     return json({ creneaux: libres, reservationDisponible: true, ...base });
   } catch (erreur) {
     console.error("Lecture des créneaux impossible", erreur);
@@ -81,7 +108,7 @@ export async function POST(request: Request) {
   const cleFournie = demande.cleIdempotence;
   const cle = cleFournie ?? randomUUID();
   const empreinte = createHash("sha256")
-    .update(JSON.stringify([demande.creneauId, demande.email, demande.nom, demande.telephone, demande.message]))
+    .update(JSON.stringify([demande.creneauId, demande.email, demande.nom, demande.telephone, demande.message, demande.mode ?? null]))
     .digest("hex");
   const idEvenement = `orane${createHash("sha256").update(cle).digest("hex").slice(0, 40)}`;
 
@@ -102,6 +129,36 @@ export async function POST(request: Request) {
     if (ev.cleIdempotence === cle) return ev;
     if (!ev.cleIdempotence && ev.client?.email === demande.email) return ev;
     return null;
+  };
+
+  // Visio payée d'avance : pas encore confirmé, lien de paiement par SMS.
+  const reponsePaiementEnAttente = async (d: {
+    id: string; reference: string; debut: string; fin: string; expireLe: string; montantCentimes: number;
+  }, request: Request) => {
+    const jeton = nouveauJeton();
+    await renouvelerJeton(d.id, jeton);
+    const origine = process.env.SITE_URL?.replace(/\/+$/, "") ?? new URL(request.url).origin;
+    const lien = `${origine}/paiement?ref=${d.reference}&jeton=${jeton}`;
+    const montant = formaterPrix(d.montantCentimes / 100);
+    const echeance = `${formaterJourComplet(d.expireLe)} à ${formaterHeure(d.expireLe)}`;
+    const smsEnvoye = await envoyerSms(
+      demande.telephone,
+      `ORANE : pour confirmer votre seance en visioconference du ${formaterJourComplet(d.debut)} a ${formaterHeure(d.debut)}, reglez ${montant} avant le ${echeance} : ${lien} Sans paiement, le creneau sera libere.`,
+    );
+    if (smsEnvoye) await marquerSmsEnvoye(d.id).catch(() => undefined);
+    const emailEnvoye = await envoyerEmail({
+      ...emailLienPaiement({ id: demande.creneauId, debut: d.debut, fin: d.fin, type: "seance" }, demande, lien, montant, echeance),
+      a: demande.email,
+      repondreA: adresseNotification(),
+    });
+    return json({
+      ok: true,
+      enAttentePaiement: true,
+      rdv: { debut: d.debut, fin: d.fin, type: "seance", mode: "visio", jour: formaterJourComplet(d.debut), heure: formaterHeure(d.debut) },
+      paiement: { reference: d.reference, montant, lien, expireLe: d.expireLe, echeance, smsEnvoye },
+      emailEnvoye,
+      notificationEnvoyee: true,
+    });
   };
 
   const reponseDecouverteDejaUtilisee = () =>
@@ -170,6 +227,12 @@ export async function POST(request: Request) {
           }
           await marquerDemande(cle, "confirmee", ev.id);
           return reponseDeja(existante);
+        }
+        const paiementExistant = await demandeParCle(cle).catch(() => null);
+        if (paiementExistant?.statut === "en_attente") {
+          await traiterExpirationsPaiement().catch(() => 0);
+          const encore = await demandeParCle(cle).catch(() => null);
+          if (encore?.statut === "en_attente") return reponsePaiementEnAttente(encore, request);
         }
         if (!(await reprendreDemande(cle))) {
           return json(
@@ -257,9 +320,42 @@ export async function POST(request: Request) {
           return json({ erreur: "Ce créneau n'est plus disponible. Choisissez-en un autre." }, { status: 409 });
         }
         evenementConfirmeId = ev.id;
+      } else if (creneau.type === "seance" && demande.mode === "visio" && paiementVisioActif()) {
+        // Visioconférence payée d'avance : aucun événement Google avant
+        // paiement. Le créneau est bloqué par la demande de paiement
+        // jusqu'à l'échéance (24 h), puis libéré sans règlement.
+        await traiterExpirationsPaiement().catch(() => 0);
+        if (await paiementEnAttentePourCreneau(creneau.id)) {
+          await libererVerrou(creneau.id);
+          await marquerDemande(cle, "echouee").catch(() => undefined);
+          return json({ erreur: "Ce créneau n'est plus disponible. Choisissez-en un autre." }, { status: 409 });
+        }
+        const tarifs = await lireTarifs().then((t) => t?.tarifs ?? TARIFS_PAR_DEFAUT).catch(() => TARIFS_PAR_DEFAUT);
+        const expireMs = echeancePaiement(Date.now(), Date.parse(creneau.debut));
+        const demandePaiement = await creerDemandePaiement({
+          reference: nouvelleReference(),
+          creneauId: creneau.id,
+          cleIdempotence: cle,
+          jeton: nouveauJeton(),
+          nom: demande.nom,
+          email: demande.email,
+          telephone: demande.telephone,
+          message: demande.message,
+          montantCentimes: Math.round(tarifs.seance.prix * 100),
+          debut: creneau.debut,
+          fin: creneau.fin,
+          expireLe: new Date(expireMs).toISOString(),
+        });
+        if (!demandePaiement) {
+          await libererVerrou(creneau.id);
+          await marquerDemande(cle, "echouee").catch(() => undefined);
+          return json({ erreur: "Ce créneau n'est plus disponible. Choisissez-en un autre." }, { status: 409 });
+        }
+        confirmee = true; // en attente de paiement : ne pas marquer « echouee »
+        return reponsePaiementEnAttente(demandePaiement, request);
       } else {
         const cree = await creerEvenement({
-          titre: `ORANE : ${demande.nom} (${LIBELLE_TYPE[creneau.type]})`,
+          titre: `ORANE : ${demande.nom} (${LIBELLE_TYPE[creneau.type]}${creneau.type === "seance" ? (demande.mode === "visio" ? " en visioconférence" : " à domicile") : ""})`,
           description: [
             "Rendez-vous réservé sur le site.",
             `Nom : ${demande.nom}`,

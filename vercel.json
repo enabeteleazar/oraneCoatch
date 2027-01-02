@@ -6,7 +6,7 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/:page(rendez-vous|mentions-legales|politique-de-confidentialite|admin)",
+      "source": "/:page(rendez-vous|mentions-legales|politique-de-confidentialite|admin|paiement)",
       "destination": "/index.html"
     }
   ],
@@ -27,6 +27,29 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/paiement",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/paiement/expirations",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

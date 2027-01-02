@@ -164,8 +164,10 @@ export default function PolitiqueConfidentialite() {
               <p>
                 Le fonctionnement du site s'appuie sur des prestataires techniques qui traitent des données pour le
                 compte de l'exploitant : Google (Google Agenda, où sont enregistrés les rendez-vous), Neon (base de
-                données des créneaux proposés, des tarifs et du registre des séances découverte déjà utilisées :
-                nom, e-mail et téléphone des personnes ayant réservé une découverte), Formspree (réception du formulaire de contact et des notifications de rendez-vous par
+                données des créneaux proposés, des tarifs, du registre des séances découverte déjà utilisées et des
+                demandes de paiement des séances en visioconférence : nom, e-mail et téléphone), Monetico (CIC,
+                paiement par carte des séances en visioconférence : aucune donnée bancaire ne transite par ce site)
+                et le fournisseur d'envoi de SMS (lien de paiement et confirmation), Formspree (réception du formulaire de contact et des notifications de rendez-vous par
                 e-mail) et Resend (envoi des e-mails de confirmation). Pour prévenir l'exploitant d'une nouvelle réservation, un message ne contenant que la date, l'heure et
                 le type de séance (aucune coordonnée) peut être envoyé via WhatsApp (Meta) ou ntfy. Si vous cliquez sur
                 le bouton WhatsApp, votre échange est ensuite soumis aux conditions de WhatsApp. Certains de ces
@@ -179,6 +181,7 @@ export default function PolitiqueConfidentialite() {
                 <li><strong className={strong}>Demande de contact sans suite :</strong> 3 ans après le dernier échange.</li>
                 <li><strong className={strong}>Réservation en ligne :</strong> l'événement inscrit à l'agenda de l'exploitant est conservé {infos.dureeReservation}.</li>
                 <li><strong className={strong}>Registre des séances découverte :</strong> nom, e-mail et téléphone sont conservés 5 ans après la séance découverte, puis supprimés.</li>
+                <li><strong className={strong}>Demandes de paiement (visioconférence) :</strong> nom, e-mail, téléphone, montant et statut du paiement sont conservés 5 ans, puis supprimés ; les pièces comptables associées 10 ans.</li>
                 <li><strong className={strong}>Messages reçus par le formulaire de contact :</strong> {infos.dureeMessages}.</li>
                 <li><strong className={strong}>Données de suivi d'accompagnement :</strong> pendant la durée de l'accompagnement, puis {infos.dureeSuivi}.</li>
                 <li><strong className={strong}>Pièces comptables (factures) :</strong> 10 ans, conformément à la loi.</li>
