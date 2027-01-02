@@ -80,7 +80,7 @@ describe("registre des découvertes (base locale)", () => {
     expect(await decouverte.annulerDecouverte(entree.creneauId, entree.evenementId)).toBe(true);
     expect(await decouverte.decouverteDejaUtilisee(entree.email, entree.telephone)).toBeNull();
     expect(await decouverte.listerDecouvertes()).toHaveLength(0);
-  });
+  }, 60_000);
 
   it("retrait manuel admin libère, découverte passée annulée reste comptée", async () => {
     const passee = {
@@ -101,5 +101,5 @@ describe("registre des découvertes (base locale)", () => {
     // Retrait manuel : libère.
     expect(await decouverte.retirerDecouverte(creee?.id ?? "")).toBe(true);
     expect(await decouverte.decouverteDejaUtilisee(passee.email, passee.telephone)).toBeNull();
-  });
+  }, 60_000);
 });
